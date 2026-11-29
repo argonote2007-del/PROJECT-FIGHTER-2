@@ -288,7 +288,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.29.36 · FIELD BACKGROUND ASSETS + FX CLEANUP</div>
+ <div class="sub">TURN BATTLE / v0.29.37 · PARTY PRESETS + EFFORT VALUES</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -388,6 +388,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
   style="padding:16px;letter-spacing:2px">
   START BATTLE · SELECT 6 FIGHTERS
  </button>
+ <button class="btn full" id="partyManageBtn" type="button" style="padding:13px;margin-top:9px;border-color:#9b8ee8;color:#ddd5ff;letter-spacing:1px">PARTY MANAGEMENT · 파티 관리</button>
  <button class="btn full" id="onlineEntry" type="button" style="padding:14px;border-color:#8ee6c1;color:#baf4df;letter-spacing:1px">ONLINE MATCH · 온라인 대전</button>
  <p style="text-align:center;margin:7px 0 0">온라인 방 생성 및 참가 · 현재는 연결/대기실 단계</p>
 </section>
@@ -417,7 +418,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.29.36 · 연결 상태 확인 중</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.29.37 · 연결 상태 확인 중</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -3418,10 +3419,10 @@ async function playOnlineFX(side,user,m,hit,onImpact){
  const showHostFXDiag=(message,isError=false)=>{
   const node=document.getElementById("pfBuildDiag");
   if(node){
-   node.textContent="BUILD v0.29.36 · HOST · "+message;
+   node.textContent="BUILD v0.29.37 · HOST · "+message;
    node.style.color=isError?"#ff8d9d":"#aee3f0";
   }
-  console.log("[PF v0.29.36]",message);
+  console.log("[PF v0.29.37]",message);
  };
  const isOnlineHost=!!window.onlineBattleActive&&window.onlineRole==="host";
  const hasPublisher=typeof window.onlinePublishAnimationStart==="function";
@@ -5790,6 +5791,159 @@ endBattle=function(){
 /* 3v3 mode replaces the single-character start action. */
 startBattle=v24OpenTeamDraft;
 $("startBtn").onclick=startBattle;
+
+
+/* =========================================================
+   v0.29.37 — SAVED PARTY PRESETS + PARTY-SPECIFIC EFFORT VALUES
+========================================================= */
+const PF_PARTY_STORAGE_KEY="project_fighter_saved_parties_v1";
+const PF_EV_KEYS=["hp","atk","tec","def","res","spd"];
+const PF_EV_LABELS={hp:"HP",atk:"공격",tec:"특공",def:"방어",res:"특방",spd:"스피드"};
+let pfSavedParties=[],pfEditingPartyId=null,pfDraftEVs={},pfDraftPartyName="",pfChoosingSavedParty=false;
+
+function pfLoadParties(){
+ try{const raw=localStorage.getItem(PF_PARTY_STORAGE_KEY),data=raw?JSON.parse(raw):[];pfSavedParties=Array.isArray(data)?data.filter(p=>p&&typeof p.id==="string"&&Array.isArray(p.members)&&p.members.length===6&&p.members.every(id=>!!DATA[id])):[];}
+ catch(e){console.warn("파티 데이터 읽기 실패",e);pfSavedParties=[];}
+}
+function pfStoreParties(){
+ try{localStorage.setItem(PF_PARTY_STORAGE_KEY,JSON.stringify(pfSavedParties));return true;}
+ catch(e){alert("저장 공간이 부족하거나 브라우저 저장이 차단되어 파티를 저장하지 못했어.");return false;}
+}
+function pfZeroEV(){return{hp:0,atk:0,tec:0,def:0,res:0,spd:0};}
+function pfNormalizeEV(value){
+ const out=pfZeroEV();PF_EV_KEYS.forEach(k=>out[k]=clamp(Math.floor(Number(value&&value[k])||0),0,16));
+ let total=pfEVTotal(out);
+ if(total>34){for(let i=PF_EV_KEYS.length-1;i>=0&&total>34;i--){const k=PF_EV_KEYS[i],n=Math.min(out[k],total-34);out[k]-=n;total-=n;}}
+ return out;
+}
+function pfEVTotal(ev){return PF_EV_KEYS.reduce((n,k)=>n+(Number(ev[k])||0),0);}
+function pfEnsureDraftEVs(){v24DraftSix.forEach(id=>{pfDraftEVs[id]=pfNormalizeEV(pfDraftEVs[id]||pfZeroEV());});}
+function pfEscape(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function pfPartyById(id){return pfSavedParties.find(p=>p.id===id)||null;}
+
+function pfOpenManager(){
+ pfLoadParties();
+ const rows=pfSavedParties.map(p=>`<div style="padding:11px;margin:8px 0;border:1px solid #40536d;border-radius:9px;background:#0d1a2b">
+  <div style="display:flex;justify-content:space-between;gap:8px"><b>${pfEscape(p.name||"이름 없는 파티")}</b><small>${p.members.length}/6명</small></div>
+  <p style="margin:6px 0 9px;font-size:10px">${pfEscape(p.members.map(id=>DATA[id].name).join(" · "))}</p>
+  <div style="display:flex;gap:5px;flex-wrap:wrap">
+   <button class="btn primary" data-pf-action="use" data-id="${p.id}" style="flex:1;padding:8px;font-size:10px">전투에 사용</button>
+   <button class="btn" data-pf-action="edit" data-id="${p.id}" style="padding:8px;font-size:10px">수정</button>
+   <button class="btn" data-pf-action="copy" data-id="${p.id}" style="padding:8px;font-size:10px">복제</button>
+   <button class="btn" data-pf-action="delete" data-id="${p.id}" style="padding:8px;font-size:10px;background:#442332;border-color:#805064">삭제</button>
+  </div></div>`).join("");
+ openSystemModal(`<h2>PARTY MANAGEMENT · 파티 관리</h2><p>파티는 원하는 만큼 저장할 수 있어. 파티마다 캐릭터·클래스·노력치가 독립적으로 저장돼.</p>
+ ${rows||'<p style="text-align:center;padding:18px;border:1px dashed #536985;border-radius:9px">저장된 파티가 아직 없어.</p>'}
+ <button class="btn primary full" id="pfCreateParty" style="margin-top:10px">＋ 새 파티 만들기</button><button class="btn full" id="pfCloseManager" style="margin-top:7px">닫기</button>`);
+ $("pfCreateParty").onclick=()=>pfStartBuilder(null);$("pfCloseManager").onclick=closeSystemModal;
+ document.querySelectorAll("[data-pf-action]").forEach(b=>b.onclick=()=>{
+  const p=pfPartyById(b.dataset.id);if(!p)return;
+  if(b.dataset.pfAction==="use"){pfUseParty(p);return;}
+  if(b.dataset.pfAction==="edit"){pfStartBuilder(p);return;}
+  if(b.dataset.pfAction==="copy"){const c=JSON.parse(JSON.stringify(p));c.id="party_"+Date.now()+"_"+Math.random().toString(36).slice(2,7);c.name=(p.name||"파티")+" 복사본";pfSavedParties.push(c);if(pfStoreParties())pfOpenManager();return;}
+  if(b.dataset.pfAction==="delete"&&confirm(`"${p.name}" 파티를 삭제할까? 이 파티의 노력치도 함께 삭제돼.`)){pfSavedParties=pfSavedParties.filter(x=>x.id!==p.id);if(pfStoreParties())pfOpenManager();}
+ });
+}
+function pfStartBuilder(p){
+ pfEditingPartyId=p?.id||null;pfDraftPartyName=p?.name||"새 파티";
+ v24DraftSix=p?p.members.slice():[];v24DraftClasses=p?{...(p.classes||{})}:{};
+ pfDraftEVs=p?JSON.parse(JSON.stringify(p.evs||{})):{};
+ pfEnsureDraftEVs();v24Lineup=[];v24CpuSix=[];pfChoosingSavedParty=false;v24RenderSixPicker();
+}
+function pfUseParty(p){
+ if(window.onlineBattleActive){alert("저장 파티는 현재 오프라인 전투에서 사용할 수 있어.");return;}
+ v24DraftSix=p.members.slice();v24DraftClasses={...(p.classes||{})};
+ pfDraftEVs=JSON.parse(JSON.stringify(p.evs||{}));pfEnsureDraftEVs();
+ v24Lineup=[];v24CpuSix=IDS.filter(id=>!v24DraftSix.includes(id));
+ for(let i=v24CpuSix.length-1;i>0;i--){const j=rand(i+1);[v24CpuSix[i],v24CpuSix[j]]=[v24CpuSix[j],v24CpuSix[i]];}
+ v24CpuSix=v24CpuSix.slice(0,6);v24CpuClasses={};
+ v24CpuSix.forEach(id=>{const a=CLASS_ELIGIBILITY[id]||[];v24CpuClasses[id]=a.length?a[rand(a.length)]:null;});
+ pfChoosingSavedParty=true;v24ShowReveal();
+}
+function pfRenderEVEditor(){
+ pfEnsureDraftEVs();let activeId=v24DraftSix[0];
+ openSystemModal(`<h2>EFFORT VALUES · 노력치 설정</h2><p>캐릭터마다 총 34포인트. 스탯별 최대 16포인트이며, 노력치 1당 해당 능력치가 1 증가해.</p>
+ <div id="pfEVTabs" style="display:flex;flex-wrap:wrap;gap:5px;margin:10px 0"></div><div id="pfEVEditor"></div>
+ <label style="display:block;margin-top:12px;font-size:10px;color:#b9cce4">파티 이름<input id="pfPartyName" maxlength="32" value="${pfEscape(pfDraftPartyName)}" style="display:block;width:100%;margin-top:6px;padding:10px;border:1px solid #536985;border-radius:8px;background:#0b1523;color:white"></label>
+ <button class="btn primary full" id="pfSaveParty" style="margin-top:12px">파티 저장</button><button class="btn full" id="pfBackClass" style="margin-top:7px">클래스 설정으로 돌아가기</button>`);
+ const tabs=$("pfEVTabs"),editor=$("pfEVEditor");
+ function drawTabs(){
+  tabs.innerHTML="";
+  v24DraftSix.forEach(id=>{const b=document.createElement("button");b.className="btn";b.type="button";b.textContent=DATA[id].name+(id===activeId?" ✓":"");b.style.cssText="font-size:10px;padding:7px 9px;"+(id===activeId?"border:2px solid #5cdeed;background:#23445a":"");b.onclick=()=>{activeId=id;drawTabs();drawEditor();};tabs.appendChild(b);});
+ }
+ function drawEditor(){
+  const ev=pfDraftEVs[activeId],total=pfEVTotal(ev),remain=34-total;
+  editor.innerHTML=`<div style="padding:11px;border:1px solid #40536d;border-radius:10px;background:#0d1a2b">
+   <div style="display:flex;justify-content:space-between"><b>${pfEscape(DATA[activeId].name)}</b><b style="color:${remain===0?"#8ee6c1":"#f0d28a"}">${total} / 34</b></div>
+   <div style="height:7px;border-radius:9px;background:#26384e;overflow:hidden;margin:8px 0 12px"><div style="height:100%;width:${total/34*100}%;background:#67d8bd"></div></div>
+   ${PF_EV_KEYS.map(k=>`<div style="display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #283c54"><b style="font-size:12px">${PF_EV_LABELS[k]}</b><button type="button" class="btn" data-minus="${k}" style="padding:5px 11px" ${ev[k]<=0?"disabled":""}>−</button><b style="min-width:22px;text-align:center">${ev[k]}</b><button type="button" class="btn" data-plus="${k}" style="padding:5px 11px" ${ev[k]>=16||total>=34?"disabled":""}>＋</button></div>`).join("")}
+   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><small style="color:#9fb3ce">남은 노력치 ${remain}</small><button type="button" class="btn" id="pfResetEV" style="font-size:9px;padding:6px 9px">초기화</button></div></div>`;
+  editor.querySelectorAll("[data-minus]").forEach(b=>b.onclick=()=>{const k=b.dataset.minus;if(ev[k]>0){ev[k]--;drawEditor();}});
+  editor.querySelectorAll("[data-plus]").forEach(b=>b.onclick=()=>{const k=b.dataset.plus;if(ev[k]<16&&pfEVTotal(ev)<34){ev[k]++;drawEditor();}});
+  $("pfResetEV").onclick=()=>{pfDraftEVs[activeId]=pfZeroEV();drawEditor();};
+ }
+ drawTabs();drawEditor();
+ $("pfBackClass").onclick=v24RenderClassPicker;
+ $("pfSaveParty").onclick=()=>{
+  const name=$("pfPartyName").value.trim()||"이름 없는 파티";
+  const data={id:pfEditingPartyId||"party_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),name,members:v24DraftSix.slice(),classes:{...v24DraftClasses},evs:JSON.parse(JSON.stringify(pfDraftEVs))};
+  const i=pfSavedParties.findIndex(p=>p.id===data.id);if(i>=0)pfSavedParties[i]=data;else pfSavedParties.push(data);
+  if(pfStoreParties()){pfEditingPartyId=data.id;alert("파티가 저장됐어!");pfOpenManager();}
+ };
+}
+function pfApplyEV(f,evValue){
+ const ev=pfNormalizeEV(evValue||pfZeroEV());
+ PF_EV_KEYS.forEach(k=>{f.stats[k]=(Number(f.stats[k])||0)+ev[k];f.baseStats[k]=(Number(f.baseStats[k])||0)+ev[k];});
+ f.maxHp=f.stats.hp;f.hp=f.maxHp;f.effortValues=ev;return f;
+}
+const pfOriginalBeginBattle=v24BeginBattle;
+v24BeginBattle=function(){
+ if(!pfChoosingSavedParty){pfOriginalBeginBattle();return;}
+ const cpuLineup=v24CpuSix.slice(0,6).sort(()=>Math.random()-.5).slice(0,3);
+ const makeTeam=(ids,classMap,isMine)=>ids.map(id=>{const f=makeFighter(id);f.className=classMap[id]||null;if(isMine)pfApplyEV(f,pfDraftEVs[id]);return f;});
+ battle={mode:"team",player:{team:makeTeam(v24Lineup,v24DraftClasses,true),roster:v24DraftSix.slice(),activeIndex:0},cpu:{team:makeTeam(cpuLineup,v24CpuClasses,false),roster:v24CpuSix.slice(),activeIndex:0},turn:1,phase:"intro",logs:[],history:[],copiedKeys:new Set(),field:null,totalUltimateUses:0,partyEvasionTurns:{player:0,cpu:0}};
+ ["player","cpu"].forEach(side=>battle[side].team.forEach(f=>{if(f.id==="merlin")f.hp=60;}));
+ busy=true;selectedMove=null;clearFX();closeSystemModal();
+ for(const id of ["playerArt","enemyArt","playerInfo","enemyInfo"])$(id).dataset.id="";
+ $("detail").classList.add("hidden");$("log").textContent="";$("arena").style.setProperty("--fighterColor",DATA[v24Lineup[0]].color);
+ screen("battleScreen");applyArenaBackground();resizeCanvas();renderBattle();
+ $("introPlayer").textContent=DATA[v24Lineup[0]].name+" + TEAM";$("introPlayer").style.color=DATA[v24Lineup[0]].color;
+ $("introEnemy").textContent=DATA[cpuLineup[0]].name+" + TEAM";$("introEnemy").style.color=DATA[cpuLineup[0]].color;
+ $("intro").classList.remove("on");void $("intro").offsetWidth;$("intro").classList.add("on");sound(180,.25);
+ delay(1500).then(()=>{if(!battle||battle.mode!=="team")return;$("intro").classList.remove("on");log("저장 파티 3대3 팀 배틀 시작!");log("내 팀: "+battle.player.team.map(f=>f.name).join(" → "));log("상대 팀: "+battle.cpu.team.map(f=>f.name).join(" → "));busy=false;beginTurn();});
+ pfChoosingSavedParty=false;
+};
+const pfOriginalClassPicker=v24RenderClassPicker;
+v24RenderClassPicker=function(){
+ pfOriginalClassPicker();
+ const b=$("v25ClassConfirm");if(!b)return;
+ const old=b.onclick;
+ b.onclick=()=>{
+  if(!v24DraftSix.every(id=>v24DraftClasses[id]))return;
+  if(window.onlineBattleActive){old();return;}
+  pfEnsureDraftEVs();pfRenderEVEditor();
+ };
+};
+function pfOpenSavedPartyChooser(){
+ pfLoadParties();
+ if(!pfSavedParties.length){
+  openSystemModal(`<h2>저장된 파티가 없어</h2><p>먼저 파티를 만들어야 전투를 시작할 수 있어.</p><button class="btn primary full" id="pfFirstParty">첫 파티 만들기</button><button class="btn full" id="pfFirstCancel" style="margin-top:7px">취소</button>`);
+  $("pfFirstParty").onclick=()=>pfStartBuilder(null);$("pfFirstCancel").onclick=closeSystemModal;return;
+ }
+ openSystemModal(`<h2>SELECT PARTY · 전투 파티 선택</h2><p>전투에 사용할 저장 파티를 선택해.</p><div id="pfPartyChoices"></div><button class="btn full" id="pfPartyManage" style="margin-top:8px">파티 관리</button><button class="btn full" id="pfPartyCancel" style="margin-top:7px">취소</button>`);
+ const box=$("pfPartyChoices");
+ pfSavedParties.forEach(p=>{const b=document.createElement("button");b.type="button";b.className="copyChoice";b.innerHTML=`<b>${pfEscape(p.name)}</b><small>${p.members.map(id=>DATA[id].name).join(" · ")}</small>`;b.onclick=()=>pfUseParty(p);box.appendChild(b);});
+ $("pfPartyManage").onclick=pfOpenManager;$("pfPartyCancel").onclick=closeSystemModal;
+}
+const pfOriginalShowReveal=v24ShowReveal;
+v24ShowReveal=function(){
+ pfOriginalShowReveal();
+ const back=$("v24BackSix");
+ if(back&&pfChoosingSavedParty)back.onclick=()=>{pfChoosingSavedParty=false;pfOpenSavedPartyChooser();};
+};
+$("partyManageBtn").onclick=pfOpenManager;
+$("startBtn").onclick=pfOpenSavedPartyChooser;
+pfLoadParties();
 
 </script>
 
