@@ -292,7 +292,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.30.2 · PARTY PRESETS + EFFORT VALUES</div>
+ <div class="sub">TURN BATTLE / v0.31.0 · MAIN MENU UPDATE</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -422,7 +422,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.30.2 · 노력치 66 / 스탯 최대 32</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.31.0 · MAIN MENU</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -6213,7 +6213,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.30.2";
+const PF_BUILD_VERSION="v0.31.0";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -6605,4 +6605,72 @@ el('onlineLeave').addEventListener('click',async()=>{
  showHome();setStatus('대기실에서 나왔어.');
 });
 </script>
+
+<style id="pfMainNavigationStyles">
+#pfMainMenuView,#pfBattleModeView,#pfCharacterMenuView,#pfPartyMenuView,#pfAdminMenuView{max-width:760px;margin:0 auto;padding:14px 12px 28px}
+.pfMenuGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:22px 0}
+.pfMenuCard{min-height:126px;border:1px solid #40536d;border-radius:16px;background:linear-gradient(145deg,#17283e,#0b1422);color:#f4f7fb;padding:18px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-weight:900;letter-spacing:.5px;box-shadow:0 8px 22px #0004}
+.pfMenuCard:active{transform:scale(.98);background:#203650}
+.pfMenuIcon{font-size:30px}.pfMenuCard small{font-size:11px;color:#a9bbd0;font-weight:500;letter-spacing:0}
+.pfNavTitle{text-align:center;font-size:23px;font-weight:1000;letter-spacing:2px;margin:10px 0 4px;color:#f4f7fb}
+.pfNavSub{text-align:center;color:#9eb2ca;font-size:11px;margin:0 0 18px}
+.pfNavBack{width:100%;margin:0 0 14px;padding:11px}
+.pfModeCard{width:100%;margin:8px 0;padding:17px;text-align:left;display:flex;align-items:center;gap:14px}
+.pfModeCard b{display:block;font-size:16px}.pfModeCard small{display:block;margin-top:4px}
+#pfCharacterMenuView .panel,#pfAdminMenuView .panel{margin-bottom:12px}
+#pfPartyMenuView .panel{padding:16px}
+</style>
+<script id="pfMainNavigation">
+(()=>{
+ const $=id=>document.getElementById(id);
+ const root=$('selectScreen'); if(!root||$('pfMainMenuView'))return;
+ const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
+ const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
+ const logo=document.createElement('div');logo.className='logo';logo.innerHTML='PROJECT <span>FIGHTER</span>';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='TURN BATTLE';
+ home.append(logo,sub);
+ const grid=document.createElement('div');grid.className='pfMenuGrid';
+ const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
+ const show=v=>{[home,battle,chars,parties,admin].forEach(x=>x.classList.add('hidden'));v.classList.remove('hidden');root.scrollTop=0;window.scrollTo(0,0);};
+ const back=(view)=>{const b=document.createElement('button');b.type='button';b.className='btn pfNavBack';b.textContent='← 메인 화면';b.addEventListener('click',()=>show(home));view.prepend(b);};
+ card('⚔️','전투','온라인 / 오프라인',()=>show(battle));
+ card('🧙','캐릭터','캐릭터 정보와 상세 능력',()=>{if(typeof renderCards==='function')renderCards();show(chars);});
+ card('👥','파티 관리','파티 생성 및 편집',()=>show(parties));
+ card('⚙️','관리자 설정','이미지와 게임 설정',()=>show(admin));
+ home.appendChild(grid);
+ const homeNote=document.createElement('p');homeNote.style.cssText='text-align:center;color:#8196af;font-size:10px;margin-top:18px';homeNote.textContent='PROJECT FIGHTER · TURN BATTLE';home.appendChild(homeNote);
+ // Battle mode selection
+ const bt=document.createElement('div');bt.className='pfNavTitle';bt.textContent='전투 방식 선택';
+ const bs=document.createElement('div');bs.className='pfNavSub';bs.textContent='플레이할 전투 모드를 선택해 주세요.';
+ const offline=document.createElement('button');offline.className='pfMenuCard pfModeCard';offline.innerHTML='<span class="pfMenuIcon">🎮</span><span><b>오프라인 전투</b><small>저장한 파티로 CPU와 대전</small></span>';
+ offline.addEventListener('click',()=>{show(home);const b=$('startBtn');if(b)b.click();});
+ const online=document.createElement('button');online.className='pfMenuCard pfModeCard';online.innerHTML='<span class="pfMenuIcon">🌐</span><span><b>온라인 전투</b><small>방을 만들거나 방 코드로 참가</small></span>';
+ online.addEventListener('click',()=>{show(home);const b=$('onlineEntry');if(b)b.click();});
+ battle.append(bt,bs,offline,online);back(battle);
+ // Move the existing character selection panel, retaining its existing category/card/profile behavior.
+ const cat=$('categorySelection');if(cat){const panel=cat.closest('.panel');if(panel)chars.appendChild(panel);}
+ const chTitle=document.createElement('div');chTitle.className='pfNavTitle';chTitle.textContent='캐릭터 도감';
+ const chSub=document.createElement('div');chSub.className='pfNavSub';chSub.textContent='캐릭터를 짧게 눌러 선택하지 않고, 길게 눌러 상세 정보를 확인할 수 있어.';
+ chars.prepend(chTitle,chSub);back(chars);
+ // Move all existing image, VFX, audio/speed, asset and background settings into Admin.
+ const adminNodes=['artToggle','vfxToggle','soundBtn','assetAdminPanel','backgroundToggle'];
+ const moved=new Set();
+ for(const id of adminNodes){const el=$(id);if(!el)continue;const panel=el.closest('.panel');if(panel&&!moved.has(panel)){moved.add(panel);admin.appendChild(panel);}}
+ const adminTitle=document.createElement('div');adminTitle.className='pfNavTitle';adminTitle.textContent='관리자 설정';
+ const adminSub=document.createElement('div');adminSub.className='pfNavSub';adminSub.textContent='이미지, 배경, 사운드 및 기타 게임 설정';admin.prepend(adminTitle,adminSub);back(admin);
+ // Remove old launch and navigation buttons from the old selection layout.
+ ['startBtn','partyManageBtn','onlineEntry'].forEach(id=>{const el=$(id);if(el){const panel=el.closest('.panel');if(panel&&panel.querySelectorAll('button').length===1)panel.remove();else el.remove();}});
+ // Party management becomes its own destination; reuse the existing full party editor and storage logic.
+ const pt=document.createElement('div');pt.className='pfNavTitle';pt.textContent='파티 관리';
+ const ps=document.createElement('div');ps.className='pfNavSub';ps.textContent='파티를 만들고 캐릭터·클래스·노력치·장착 기술을 저장할 수 있어.';
+ const panel=document.createElement('div');panel.className='panel';
+ panel.innerHTML='<button type="button" class="btn primary full" id="pfOpenPartyManagerFromMenu" style="padding:16px">파티 목록 및 관리</button><p style="color:#9eb2ca;font-size:11px;line-height:1.6;margin:12px 2px 0">저장된 파티를 수정·복제·삭제하거나 새 파티를 만들 수 있어. 전투에 사용할 파티도 여기서 선택할 수 있어.</p>';
+ parties.append(pt,ps,panel);back(parties);
+ const openParty=()=>{if(typeof pfOpenManager==='function')pfOpenManager();else alert('파티 관리 기능을 불러오는 중이야. 잠시 후 다시 시도해 줘.');};
+ $('pfOpenPartyManagerFromMenu').addEventListener('click',openParty);
+ // Default landing page is the four-button main menu.
+ show(home);
+})();
+</script>
+
 </body>
