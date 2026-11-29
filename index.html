@@ -288,7 +288,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.29.39 · PARTY PRESETS + EFFORT VALUES</div>
+ <div class="sub">TURN BATTLE / v0.30.0 · PARTY PRESETS + EFFORT VALUES</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -418,7 +418,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.29.39 · 노력치 66 / 스탯 최대 32</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.30.0 · 노력치 66 / 스탯 최대 32</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -808,6 +808,23 @@ const CLASS_ELIGIBILITY={
  malzeno:["랜서","세이버"],safi:["캐스터","버서커","포리너"],
  legiana:["랜서","얼터에고"],violetRathian:["랜서","어새신","프리텐더"]
 };
+
+/* v0.30.0 — 클래스 공용 기술 */
+const UNIVERSAL_SHARED_MOVES=[
+ M("shared_defense","방어",0,10,100,5,"status","이번 턴 상대의 기술을 받지 않는다. 사용한 다음 턴에는 방어를 사용할 수 없다.",1,{effect:"sharedDefense"}),
+ M("shared_recover","HP회복",0,10,100,0,"status","자신의 최대 HP의 절반만큼 HP를 회복한다.",1,{effect:"sharedRecover"}),
+ M("shared_barrier","베리어",0,8,100,0,"status","자신의 최대 HP의 1/4만큼 쉴드를 얻는다. 쉴드는 최대 HP를 넘을 수 없고 피해를 먼저 흡수한다.",1,{effect:"sharedBarrier"})
+];
+const CLASS_SHARED_MOVES={
+ "세이버":[
+  M("saber_dance","칼춤",0,10,100,0,"status","자신의 공격 랭크를 2 상승시킨다.",1,{effect:"sharedSaberDance"}),
+  M("saber_holy_blade","성스러운칼",90,8,90,0,"physical","상대의 방어 스탯 상승 랭크를 무시하고 피해를 준다.",1,{ignoreDefenseRank:true}),
+  M("saber_arc_slash","아크슬래시",80,8,100,0,"special","특수 공격.",1,{}),
+  M("saber_ichidan","일도양단",120,8,100,0,"physical","상대에게 준 피해의 1/3만큼 자신도 피해를 입는다.",1,{effect:"sharedSaberRecoil"}),
+  M("saber_flame_slash","화염베기",60,8,90,0,"physical","30% 확률로 상대를 화상 상태로 만든다.",1,{effect:"sharedBurn"}),
+  M("saber_ice_slash","얼음베기",60,8,90,0,"physical","30% 확률로 상대를 빙결 상태로 만든다.",1,{effect:"sharedFreeze"})
+ ]
+};
 const CLASS_ADVANTAGE={
  "세이버":{"랜서":2,"버서커":2,"아처":.5,"룰러":.5},
  "아처":{"세이버":2,"버서커":2,"랜서":.5,"룰러":.5},
@@ -900,7 +917,7 @@ function active(side){
 }
 
 function movesOf(f){
- return DATA[f.id].moves;
+ return Array.isArray(f.customMoves)&&f.customMoves.length===4?f.customMoves:DATA[f.id].moves;
 }
 
 function count(f){
@@ -945,6 +962,7 @@ function statValue(f,key){
 
  if(key!=="hp")
   value*=rankMultiplier(f.ranks[key]||0);
+ if(key==="atk"&&f.burned)value*=.5;
 
  if(key==="spd"){
   if(f.hasteTurns>0)value*=2;
@@ -1130,6 +1148,8 @@ function makeFighter(id){
 
   guard:false,
   perfectGuard:false,
+  shield:0,
+  defenseCooldown:0,
   lastMove:null,
   lastShield:false,
 
@@ -1201,6 +1221,7 @@ function canUse(f,i){
 
  const m=movesOf(f)[i];
 
+ if(m.effect==="sharedDefense"&&Number(f.defenseCooldown)>0)return false;
  if(m.partyOnly)return false;
  if(m.effect==="cuHealSwitch"&&(!battle||battle.mode!=="team"))return false;
  if(m.requiresGuts&&!(f.id==="malzeno"&&f.malzenoGutsReady))return false;
@@ -2296,6 +2317,7 @@ function resourceHTML(f){
 
  const status=[];
 
+ if(Number(f.shield)>0)status.push("쉴드 "+f.shield);
  if(f.guard)status.push(f.perfectGuard?"완전 방어":"방어 중");
  if(f.sleeping)status.push("수면");
  if(f.frozen)status.push("빙결");
@@ -2860,7 +2882,7 @@ function damageByType(a,d,m,type){
  const attack=physical?statValue(a,"atk"):statValue(a,"tec");
  const defenseKey=(m.effect==="yunoZephyr")?"def":(physical?"def":"res");
  // 아스타의 반 마법: 상대의 기본 방어/특방은 남기고 랭크 상승만 무시한다.
- const defense=Math.max(1,(m.ignoreDefense||a.id==="asta")?(d.stats[defenseKey]||0):statValue(d,defenseKey));
+ const defense=Math.max(1,(m.ignoreDefense||m.ignoreDefenseRank||a.id==="asta")?(d.stats[defenseKey]||0):statValue(d,defenseKey));
 
  let power=powerOf(a,d,m);
 
@@ -2938,15 +2960,23 @@ function applyDamage(target,amount,source,flags=null){
  }
 
  let incoming=Math.max(0,amount);
+ let shieldDamage=0;
+ if(incoming>0&&Number(target.shield)>0){
+  shieldDamage=Math.min(Number(target.shield)||0,incoming);
+  target.shield=Math.max(0,(Number(target.shield)||0)-shieldDamage);
+  incoming-=shieldDamage;
+  log(target.name+"의 쉴드가 "+shieldDamage+" 피해를 흡수했다!"+(target.shield<=0?" 쉴드가 사라졌다.":" 남은 쉴드 "+target.shield+"."));
+  if(incoming<=0)return shieldDamage;
+ }
  if(!(flags&&flags.ignoreTraits)&&target.id==="siegfried"&&Number.isFinite(Number(flags&&flags.movePower))){
   const movePower=Number(flags.movePower);
-  if(movePower<=60){log("지크프리트의 아머 오브 파프니르! 위력 "+movePower+" 기술의 피해를 무효화했다.");return 0;}
+  if(movePower<=60){log("지크프리트의 아머 오브 파프니르! 위력 "+movePower+" 기술의 피해를 무효화했다.");return shieldDamage;}
   incoming=Math.floor(incoming*.5);
   log("아머 오브 파프니르! 받는 피해가 절반으로 감소했다.");
  }
  if(!(flags&&flags.ignoreTraits)&&target.id==="cuChulainn"&&target.hp>1&&incoming>=target.hp){
   const actual=target.hp-1;target.hp=1;
-  log("쿠 훌린의 전투 속행 발동! HP 1로 버텼다!");announce("전투 속행 — HP 1!");return actual;
+  log("쿠 훌린의 전투 속행 발동! HP 1로 버텼다!");announce("전투 속행 — HP 1!");return shieldDamage+actual;
  }
  if(target.id==="malzeno"&&!target.malzenoGutsGranted&&target.hp-incoming<=target.maxHp*.25){
   target.malzenoGutsGranted=true;target.malzenoGutsReady=true;
@@ -2954,7 +2984,7 @@ function applyDamage(target,amount,source,flags=null){
  }
  if(!(flags&&flags.ignoreTraits)&&target.id==="malzeno"&&target.malzenoGutsReady&&incoming>=target.hp){
   const survived=target.hp-1;target.hp=1;target.malzenoGutsReady=false;
-  log("멜 제나의 근성 발동! HP 1로 버텼다!");return survived;
+  log("멜 제나의 근성 발동! HP 1로 버텼다!");return shieldDamage+survived;
  }
  if(!(flags&&flags.ignoreTraits)&&target.id==="morgan"&&target.gutsAvailable&&
     target.hp===target.maxHp&&incoming>=target.hp){
@@ -2962,7 +2992,7 @@ function applyDamage(target,amount,source,flags=null){
   target.hp=1;
   target.gutsAvailable=false;
   log("모르간의 특성 땅끝에서 발동! 근성으로 HP 1에서 버텼다!");
-  return actual;
+  return shieldDamage+actual;
  }
  if(!(flags&&flags.ignoreTraits)&&target.id==="magnaSwing"&&incoming>=target.hp&&
     (target.magnaTraitReady||target.magnaGutsMoveActive)){
@@ -2972,7 +3002,7 @@ function applyDamage(target,amount,source,flags=null){
   if(target.magnaGutsMoveActive)target.magnaGutsMoveActive=false;
   log("마그나 스윙의 근성 발동! HP 1로 버텼다!");
   announce("근성 발동 — HP 1로 버텼다!");
-  return actual;
+  return shieldDamage+actual;
  }
 
  const actual=Math.min(target.hp,incoming);
@@ -2999,7 +3029,7 @@ function applyDamage(target,amount,source,flags=null){
   log("멀린이 환술로 HP 165를 회복하여 부활했다!");
  }
 
- return actual;
+ return shieldDamage+actual;
 }
 
 /* =========================================================
@@ -3419,10 +3449,10 @@ async function playOnlineFX(side,user,m,hit,onImpact){
  const showHostFXDiag=(message,isError=false)=>{
   const node=document.getElementById("pfBuildDiag");
   if(node){
-   node.textContent="BUILD v0.29.39 · HOST · "+message;
+   node.textContent="BUILD v0.30.0 · HOST · "+message;
    node.style.color=isError?"#ff8d9d":"#aee3f0";
   }
-  console.log("[PF v0.29.39]",message);
+  console.log("[PF v0.30.0]",message);
  };
  const isOnlineHost=!!window.onlineBattleActive&&window.onlineRole==="host";
  const hasPublisher=typeof window.onlinePublishAnimationStart==="function";
@@ -3469,6 +3499,9 @@ async function playOnlineFX(side,user,m,hit,onImpact){
 function onSuccessfulHit(a,d,m,order){
  const sourceId=m.sourceId||a.id;
  const copied=!!m.copied;
+
+ if(m.effect==="sharedBurn"&&Math.random()<.30)applyDebuff(d,"burn",1,a);
+ if(m.effect==="sharedFreeze"&&Math.random()<.30)applyDebuff(d,"freeze",1,a);
 
  if(!copied){
   const builders={
@@ -3636,6 +3669,22 @@ function activateStatus(side,actor,target,move){
 
  const sourceId=move.sourceId||actor.id;
 
+ if(move.effect==="sharedDefense"){
+  actor.guard=true;actor.perfectGuard=true;actor.defenseCooldown=2;
+  log(actor.name+"이(가) 방어를 사용했다! 이번 턴 상대 기술을 받지 않는다.");announce("방어!");return;
+ }
+ if(move.effect==="sharedRecover"){
+  const healed=heal(actor,Math.floor(actor.maxHp/2));
+  log("HP회복! 최대 HP의 절반인 "+healed+" 회복했다.");announce("HP회복!");return;
+ }
+ if(move.effect==="sharedBarrier"){
+  const before=Number(actor.shield)||0;
+  actor.shield=Math.min(actor.maxHp,before+Math.floor(actor.maxHp/4));
+  log(actor.name+"이(가) 베리어를 펼쳤다! 쉴드 "+(actor.shield-before)+" 획득 · 현재 쉴드 "+actor.shield+".");announce("베리어!");return;
+ }
+ if(move.effect==="sharedSaberDance"){
+  changeRank(actor,"atk",2,actor);log(actor.name+"의 공격 랭크가 2 상승했다!");announce("칼춤!");return;
+ }
  if(move.effect==="siegfriedHeal"){
   const healed=heal(actor,Math.floor(actor.maxHp/2));
   log("용혈의 기사! 최대 HP의 절반인 "+healed+" 회복했다.");announce("용혈의 기사!");return;
@@ -4087,7 +4136,7 @@ async function execute(side,index,moveOverride,order){
     return {damage:0,targetSide:other,color:DATA[sourceId]?.color||DATA[a.id].color};
    }
    damage=damageOf(a,d,currentMove,chosenType);
-   actual=applyDamage(d,damage,a,{ignoreDefense:!!currentMove.ignoreDefense,ignoreTraits:!!currentMove.ignoreTraits||a.id==="asta",movePower:Number(currentMove.power)||0});
+   actual=applyDamage(d,damage,a,{ignoreTraits:!!currentMove.ignoreTraits||a.id==="asta",movePower:Number(currentMove.power)||0});
 
    if(actual>0){
     total+=actual;
@@ -4119,6 +4168,13 @@ async function execute(side,index,moveOverride,order){
  }
  /* 한 번이라도 명중한 공격의 추가 효과 */
  onSuccessfulHit(a,d,currentMove,order);
+
+ if(currentMove.effect==="sharedSaberRecoil"&&total>0){
+  const recoil=Math.max(1,Math.floor(total/3));
+  const recoilTaken=applyDamage(a,recoil,a,{ignoreDefense:true});
+  log("일도양단의 반동! 자신도 "+recoilTaken+" 피해를 받았다.");
+  if(recoilTaken>0)damageFloat(side,recoilTaken,"#ff8c8c");
+ }
 
  if(sourceId==="morgan"&&currentMove.effect==="morganDrain"&&total>0){
   const recovered=heal(a,Math.floor(total*.5));
@@ -4174,6 +4230,18 @@ function endTurnEffects(){
    log(f.name+"이(가) 독성으로 "+actual+" 피해!");
    if(actual>0)damageFloat(f===p?"player":"cpu",actual,"#a4db6c");
   }
+
+  /* 화상: 턴 종료 시 최대 HP의 10% 피해 */
+  if(f.burned&&f.hp>0){
+   const burnDamage=Math.max(1,Math.floor(f.maxHp*.10));
+   const dealt=applyDamage(f,burnDamage,f,{ignoreDefense:true});
+   log(f.name+"이(가) 화상으로 "+dealt+" 피해를 받았다.");
+   if(dealt>0)damageFloat(f===p?"player":"cpu",dealt,"#ff9b58");
+  }
+  if(f.hp<=0)continue;
+
+  /* 방어 재사용 제한: 사용한 턴 종료 후 1턴 동안 잠금 */
+  if(f.defenseCooldown>0)f.defenseCooldown--;
 
   /* 알트리아의 아발론: 매 턴 종료 시 최대 HP의 1/8 회복. */
   if(f.hp<=0)continue;
@@ -5135,7 +5203,7 @@ window.onlineBeginTeamSelection=()=>{
  window.onlineLineupSubmitted=false;
  window.onlineOpponentLineup=null;
  document.getElementById("onlineModal")?.classList.add("hidden");
- startBattle();
+ pfOpenSavedPartyChooser();
 };
 window.onlineReceiveOpponentTeam=(team)=>{
  if(!window.onlineBattleActive||!team||!Array.isArray(team.ids)||team.ids.length!==6||!team.classes)return;
@@ -5395,13 +5463,16 @@ function v24ShowLineupReveal(){
 
 function v24BeginOnlineBattle(){
  if(!window.onlineBattleActive||window.onlineRole!=="host"||!window.onlineOpponentLineup||!window.onlineLineupSubmitted)return;
- const makeTeam=(ids,classMap)=>ids.map(id=>{
-  const f=makeFighter(id);f.className=classMap[id]||null;return f;
+ const makeTeam=(ids,classMap,isMine)=>ids.map(id=>{
+  const f=makeFighter(id);f.className=classMap[id]||null;
+  if(isMine){pfApplyEV(f,pfDraftEVs[id]);pfApplyLoadout(f,pfDraftSkills[id]);}
+  else if(window.onlineOpponentTeam){pfApplyEV(f,window.onlineOpponentTeam.evs&&window.onlineOpponentTeam.evs[id]);pfApplyLoadout(f,window.onlineOpponentTeam.skills&&window.onlineOpponentTeam.skills[id]);}
+  return f;
  });
  battle={
   mode:"team",
-  player:{team:makeTeam(v24Lineup,v24DraftClasses),roster:v24DraftSix.slice(),activeIndex:0},
-  cpu:{team:makeTeam(window.onlineOpponentLineup,v24CpuClasses),roster:v24CpuSix.slice(),activeIndex:0},
+  player:{team:makeTeam(v24Lineup,v24DraftClasses,true),roster:v24DraftSix.slice(),activeIndex:0},
+  cpu:{team:makeTeam(window.onlineOpponentLineup,v24CpuClasses,false),roster:v24CpuSix.slice(),activeIndex:0},
   turn:1,phase:"intro",logs:[],history:[],copiedKeys:new Set(),field:null,totalUltimateUses:0,partyEvasionTurns:{player:0,cpu:0}
  };
  ["player","cpu"].forEach(side=>battle[side].team.forEach(f=>{if(f.id==="merlin")f.hp=60;}));
@@ -5794,12 +5865,12 @@ $("startBtn").onclick=startBattle;
 
 
 /* =========================================================
-   v0.29.39 — SAVED PARTY PRESETS + PARTY-SPECIFIC EFFORT VALUES
+   v0.30.0 — SAVED PARTY PRESETS + PARTY-SPECIFIC EFFORT VALUES
 ========================================================= */
 const PF_PARTY_STORAGE_KEY="project_fighter_saved_parties_v1";
 const PF_EV_KEYS=["hp","atk","tec","def","res","spd"];
 const PF_EV_LABELS={hp:"HP",atk:"공격",tec:"특공",def:"방어",res:"특방",spd:"스피드"};
-let pfSavedParties=[],pfEditingPartyId=null,pfDraftEVs={},pfDraftPartyName="",pfChoosingSavedParty=false;
+let pfSavedParties=[],pfEditingPartyId=null,pfDraftEVs={},pfDraftSkills={},pfDraftPartyName="",pfChoosingSavedParty=false;
 
 function pfLoadParties(){
  try{const raw=localStorage.getItem(PF_PARTY_STORAGE_KEY),data=raw?JSON.parse(raw):[];pfSavedParties=Array.isArray(data)?data.filter(p=>p&&typeof p.id==="string"&&Array.isArray(p.members)&&p.members.length===6&&p.members.every(id=>!!DATA[id])):[];}
@@ -5854,17 +5925,61 @@ function pfStartBuilder(p){
  pfEditingPartyId=p?.id||null;pfDraftPartyName=p?.name||"새 파티";
  v24DraftSix=p?p.members.slice():[];v24DraftClasses=p?{...(p.classes||{})}:{};
  pfDraftEVs=p?JSON.parse(JSON.stringify(p.evs||{})):{};
+ pfDraftSkills=p?JSON.parse(JSON.stringify(p.skills||{})):{};
  pfEnsureDraftEVs();v24Lineup=[];v24CpuSix=[];pfChoosingSavedParty=false;v24RenderSixPicker();
 }
 function pfUseParty(p){
- if(window.onlineBattleActive){alert("저장 파티는 현재 오프라인 전투에서 사용할 수 있어.");return;}
  v24DraftSix=p.members.slice();v24DraftClasses={...(p.classes||{})};
- pfDraftEVs=JSON.parse(JSON.stringify(p.evs||{}));pfEnsureDraftEVs();
- v24Lineup=[];v24CpuSix=IDS.filter(id=>!v24DraftSix.includes(id));
+ pfDraftEVs=JSON.parse(JSON.stringify(p.evs||{}));pfDraftSkills=JSON.parse(JSON.stringify(p.skills||{}));pfEnsureDraftEVs();
+ v24Lineup=[];pfChoosingSavedParty=true;
+ if(window.onlineBattleActive){
+  if(!v24DraftSix.every(id=>v24DraftClasses[id])){alert("이 파티의 6명 모두 클래스가 지정되어 있어야 온라인에서 사용할 수 있어.");pfChoosingSavedParty=false;return;}
+  if(typeof window.onlineSubmitTeam!=="function"){alert("온라인 연결이 준비되지 않았어.");return;}
+  window.onlineTeamSubmitted=true;
+  openSystemModal(`<h2>ONLINE PARTY · 파티 전송</h2><p>저장한 6인 팀, 클래스, 노력치, 장착 기술을 전송하고 있어.</p><p style="color:#8ee6c1;font-weight:800">상대방의 파티를 기다리는 중...</p>`);
+  window.onlineSubmitTeam(v24DraftSix.slice(),{...v24DraftClasses},{evs:pfDraftEVs,skills:pfDraftSkills}).then(()=>{if(window.onlineOpponentTeam)v24ShowReveal();}).catch(err=>{window.onlineTeamSubmitted=false;alert("파티 전송 실패: "+(err.message||err));pfOpenSavedPartyChooser();});
+  return;
+ }
+ v24CpuSix=IDS.filter(id=>!v24DraftSix.includes(id));
  for(let i=v24CpuSix.length-1;i>0;i--){const j=rand(i+1);[v24CpuSix[i],v24CpuSix[j]]=[v24CpuSix[j],v24CpuSix[i]];}
  v24CpuSix=v24CpuSix.slice(0,6);v24CpuClasses={};
  v24CpuSix.forEach(id=>{const a=CLASS_ELIGIBILITY[id]||[];v24CpuClasses[id]=a.length?a[rand(a.length)]:null;});
- pfChoosingSavedParty=true;v24ShowReveal();
+ v24ShowReveal();
+}
+function pfAvailableMoves(id){
+ const base=DATA[id].moves.slice();
+ const eligible=CLASS_ELIGIBILITY[id]||[];
+ const shared=[...UNIVERSAL_SHARED_MOVES,...eligible.flatMap(cls=>CLASS_SHARED_MOVES[cls]||[])];
+ const seen=new Set();
+ return [...base,...shared].filter(m=>!seen.has(m.id)&&seen.add(m.id));
+}
+function pfNormalizeSkillLoadout(id,value){
+ const available=pfAvailableMoves(id),valid=Array.isArray(value)?value.filter(x=>available.some(m=>m.id===x)):[];
+ const chosen=valid.slice(0,4);
+ for(const m of DATA[id].moves){if(chosen.length>=4)break;if(!chosen.includes(m.id))chosen.push(m.id);}
+ return chosen.slice(0,4);
+}
+function pfApplyLoadout(f,skills){
+ const ids=pfNormalizeSkillLoadout(f.id,skills);
+ const available=pfAvailableMoves(f.id);
+ f.customMoves=ids.map(id=>available.find(m=>m.id===id)).filter(Boolean).map(m=>({...m}));
+ f.pp=f.customMoves.map(m=>m.pp===null?null:m.pp);
+ return f;
+}
+function pfRenderSkillEditor(){
+ pfEnsureDraftEVs();let activeId=v24DraftSix[0];
+ v24DraftSix.forEach(id=>pfDraftSkills[id]=pfNormalizeSkillLoadout(id,pfDraftSkills[id]));
+ openSystemModal(`<h2>SKILL LOADOUT · 기술 장착</h2><p>각 캐릭터마다 기술을 정확히 4개 선택해. 기존 전용 기술과 모든 클래스 공용 기술, 해당 캐릭터의 클래스 적성에 맞는 공용 기술을 선택할 수 있어.</p><div id="pfSkillTabs" style="display:flex;flex-wrap:wrap;gap:5px;margin:10px 0"></div><div id="pfSkillList"></div><button class="btn primary full" id="pfSkillNext" style="margin-top:12px">기술 장착 완료 · 노력치 설정</button><button class="btn full" id="pfSkillBack" style="margin-top:7px">클래스 설정으로 돌아가기</button>`);
+ const tabs=$("pfSkillTabs"),list=$("pfSkillList");
+ function draw(){
+  tabs.innerHTML="";v24DraftSix.forEach(id=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=DATA[id].name+(id===activeId?" ✓":"");b.style.cssText="font-size:10px;padding:7px 9px;"+(id===activeId?"border:2px solid #5cdeed;background:#23445a":"");b.onclick=()=>{activeId=id;draw();};tabs.appendChild(b);});
+  const selected=pfDraftSkills[activeId],available=pfAvailableMoves(activeId);
+  list.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin:7px 0 10px"><b>${pfEscape(DATA[activeId].name)} · 기술 선택</b><b style="color:${selected.length===4?"#8ee6c1":"#f0d28a"}">${selected.length}/4</b></div><div style="display:grid;gap:6px">${available.map(m=>{const on=selected.includes(m.id);return `<button type="button" data-skill="${pfEscape(m.id)}" style="text-align:left;padding:10px;border-radius:9px;border:1px solid ${on?"#62d8d0":"#40536d"};background:${on?"#1d4650":"#0d1a2b"};color:#eef5ff"><div style="display:flex;justify-content:space-between;gap:8px"><b>${pfEscape(m.name)}</b><b>${on?"✓":"＋"}</b></div><small style="display:block;color:#a9bfd8;margin-top:4px">${m.type==="status"?"변화":""}${m.type!=="status"?`${m.type==="physical"?"물리":"특수"} · 위력 ${m.power} · 명중 ${m.accuracy}%`:""} · PP ${m.pp===null?"미정":m.pp} · 우선도 ${m.priority}</small><small style="display:block;color:#c2d1e4;margin-top:4px">${pfEscape(m.desc)}</small></button>`;}).join("")}</div>`;
+  list.querySelectorAll("[data-skill]").forEach(b=>b.onclick=()=>{const id=b.dataset.skill,arr=pfDraftSkills[activeId];if(arr.includes(id)){pfDraftSkills[activeId]=arr.filter(x=>x!==id);}else if(arr.length<4){arr.push(id);}else{alert("기술은 캐릭터마다 정확히 4개까지 장착할 수 있어.");}draw();});
+ }
+ draw();
+ $("pfSkillNext").onclick=()=>{if(!v24DraftSix.every(id=>(pfDraftSkills[id]||[]).length===4)){alert("모든 캐릭터의 기술을 4개씩 선택해 줘.");return;}pfRenderEVEditor();};
+ $("pfSkillBack").onclick=v24RenderClassPicker;
 }
 function pfRenderEVEditor(){
  pfEnsureDraftEVs();let activeId=v24DraftSix[0];
@@ -5892,7 +6007,7 @@ function pfRenderEVEditor(){
  $("pfBackClass").onclick=v24RenderClassPicker;
  $("pfSaveParty").onclick=()=>{
   const name=$("pfPartyName").value.trim()||"이름 없는 파티";
-  const data={id:pfEditingPartyId||"party_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),name,members:v24DraftSix.slice(),classes:{...v24DraftClasses},evs:JSON.parse(JSON.stringify(pfDraftEVs))};
+  const data={id:pfEditingPartyId||"party_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),name,members:v24DraftSix.slice(),classes:{...v24DraftClasses},evs:JSON.parse(JSON.stringify(pfDraftEVs)),skills:JSON.parse(JSON.stringify(pfDraftSkills))};
   const i=pfSavedParties.findIndex(p=>p.id===data.id);if(i>=0)pfSavedParties[i]=data;else pfSavedParties.push(data);
   if(pfStoreParties()){pfEditingPartyId=data.id;alert("파티가 저장됐어!");pfOpenManager();}
  };
@@ -5906,7 +6021,7 @@ const pfOriginalBeginBattle=v24BeginBattle;
 v24BeginBattle=function(){
  if(!pfChoosingSavedParty){pfOriginalBeginBattle();return;}
  const cpuLineup=v24CpuSix.slice(0,6).sort(()=>Math.random()-.5).slice(0,3);
- const makeTeam=(ids,classMap,isMine)=>ids.map(id=>{const f=makeFighter(id);f.className=classMap[id]||null;if(isMine)pfApplyEV(f,pfDraftEVs[id]);return f;});
+ const makeTeam=(ids,classMap,isMine)=>ids.map(id=>{const f=makeFighter(id);f.className=classMap[id]||null;if(isMine){pfApplyEV(f,pfDraftEVs[id]);pfApplyLoadout(f,pfDraftSkills[id]);}return f;});
  battle={mode:"team",player:{team:makeTeam(v24Lineup,v24DraftClasses,true),roster:v24DraftSix.slice(),activeIndex:0},cpu:{team:makeTeam(cpuLineup,v24CpuClasses,false),roster:v24CpuSix.slice(),activeIndex:0},turn:1,phase:"intro",logs:[],history:[],copiedKeys:new Set(),field:null,totalUltimateUses:0,partyEvasionTurns:{player:0,cpu:0}};
  ["player","cpu"].forEach(side=>battle[side].team.forEach(f=>{if(f.id==="merlin")f.hp=60;}));
  busy=true;selectedMove=null;clearFX();closeSystemModal();
@@ -5926,8 +6041,7 @@ v24RenderClassPicker=function(){
  const old=b.onclick;
  b.onclick=()=>{
   if(!v24DraftSix.every(id=>v24DraftClasses[id]))return;
-  if(window.onlineBattleActive){old();return;}
-  pfEnsureDraftEVs();pfRenderEVEditor();
+  pfEnsureDraftEVs();pfRenderSkillEditor();
  };
 };
 function pfOpenSavedPartyChooser(){
@@ -5936,10 +6050,10 @@ function pfOpenSavedPartyChooser(){
   openSystemModal(`<h2>저장된 파티가 없어</h2><p>먼저 파티를 만들어야 전투를 시작할 수 있어.</p><button class="btn primary full" id="pfFirstParty">첫 파티 만들기</button><button class="btn full" id="pfFirstCancel" style="margin-top:7px">취소</button>`);
   $("pfFirstParty").onclick=()=>pfStartBuilder(null);$("pfFirstCancel").onclick=closeSystemModal;return;
  }
- openSystemModal(`<h2>SELECT PARTY · 전투 파티 선택</h2><p>전투에 사용할 저장 파티를 선택해.</p><div id="pfPartyChoices"></div><button class="btn full" id="pfPartyManage" style="margin-top:8px">파티 관리</button><button class="btn full" id="pfPartyCancel" style="margin-top:7px">취소</button>`);
+ openSystemModal(`<h2>SELECT PARTY · 전투 파티 선택</h2><p>전투에 사용할 저장 파티를 선택해. 온라인에서는 6인·클래스·노력치·장착 기술이 함께 전송돼.</p><div id="pfPartyChoices"></div><button class="btn primary full" id="pfPartyNew" style="margin-top:8px">＋ 새 파티 만들기</button><button class="btn full" id="pfPartyManage" style="margin-top:7px">파티 관리</button><button class="btn full" id="pfPartyCancel" style="margin-top:7px">취소</button>`);
  const box=$("pfPartyChoices");
  pfSavedParties.forEach(p=>{const b=document.createElement("button");b.type="button";b.className="copyChoice";b.innerHTML=`<b>${pfEscape(p.name)}</b><small>${p.members.map(id=>DATA[id].name).join(" · ")}</small>`;b.onclick=()=>pfUseParty(p);box.appendChild(b);});
- $("pfPartyManage").onclick=pfOpenManager;$("pfPartyCancel").onclick=closeSystemModal;
+ $("pfPartyNew").onclick=()=>pfStartBuilder(null);$("pfPartyManage").onclick=pfOpenManager;$("pfPartyCancel").onclick=closeSystemModal;
 }
 const pfOriginalShowReveal=v24ShowReveal;
 v24ShowReveal=function(){
@@ -5953,6 +6067,7 @@ pfLoadParties();
 
 </script>
 
+<!-- PROJECT FIGHTER v0.30.0 — CLASS SHARED SKILLS + PARTY LOADOUTS + ONLINE PARTY SYNC -->
 <!-- Firebase online lobby module: v0.26.0 -->
 <div id="onlineModal" class="hidden" role="dialog" aria-modal="true" aria-label="온라인 대전">
  <div class="onlineWindow">
@@ -6047,7 +6162,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.29.35";
+const PF_BUILD_VERSION="v0.30.0";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -6384,10 +6499,10 @@ el('onlineStartDraft').addEventListener('click',async()=>{
  try{await set(ref(onlineDb,'roomIndex/'+currentRoomCode+'/phase'),'teamSelect');await set(ref(onlineDb,'roomIndex/'+currentRoomCode+'/phaseUpdatedAt'),Date.now());setStatus('온라인 팀 선택을 시작했어.');}
  catch(err){setStatus('온라인 시작 실패: '+(err.code||'')+' '+err.message,true);}
 });
-window.onlineSubmitTeam=async(ids,classes)=>{
+window.onlineSubmitTeam=async(ids,classes,partyData={})=>{
  if(!currentRoomRef||!currentRole||!onlineUser)throw new Error('온라인 방 연결이 끊겼어.');
  if(!Array.isArray(ids)||ids.length!==6)throw new Error('캐릭터 6명을 모두 선택해야 해.');
- const team={ids,classes,submittedAt:Date.now()};
+ const team={ids,classes,evs:partyData.evs||{},skills:partyData.skills||{},submittedAt:Date.now()};
  const key=currentRole==='host'?'hostTeam':'guestTeam';
  const readyKey=currentRole==='host'?'hostReady':'guestReady';
  await set(ref(onlineDb,'roomIndex/'+currentRoomCode+'/'+key),team);
