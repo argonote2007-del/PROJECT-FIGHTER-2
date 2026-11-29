@@ -288,7 +288,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.29.37 · PARTY PRESETS + EFFORT VALUES</div>
+ <div class="sub">TURN BATTLE / v0.29.39 · PARTY PRESETS + EFFORT VALUES</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -418,7 +418,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.29.37 · 연결 상태 확인 중</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.29.39 · 노력치 66 / 스탯 최대 32</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -3419,10 +3419,10 @@ async function playOnlineFX(side,user,m,hit,onImpact){
  const showHostFXDiag=(message,isError=false)=>{
   const node=document.getElementById("pfBuildDiag");
   if(node){
-   node.textContent="BUILD v0.29.37 · HOST · "+message;
+   node.textContent="BUILD v0.29.39 · HOST · "+message;
    node.style.color=isError?"#ff8d9d":"#aee3f0";
   }
-  console.log("[PF v0.29.37]",message);
+  console.log("[PF v0.29.39]",message);
  };
  const isOnlineHost=!!window.onlineBattleActive&&window.onlineRole==="host";
  const hasPublisher=typeof window.onlinePublishAnimationStart==="function";
@@ -5794,7 +5794,7 @@ $("startBtn").onclick=startBattle;
 
 
 /* =========================================================
-   v0.29.38 — SAVED PARTY PRESETS + PARTY-SPECIFIC EFFORT VALUES
+   v0.29.39 — SAVED PARTY PRESETS + PARTY-SPECIFIC EFFORT VALUES
 ========================================================= */
 const PF_PARTY_STORAGE_KEY="project_fighter_saved_parties_v1";
 const PF_EV_KEYS=["hp","atk","tec","def","res","spd"];
@@ -5811,9 +5811,15 @@ function pfStoreParties(){
 }
 function pfZeroEV(){return{hp:0,atk:0,tec:0,def:0,res:0,spd:0};}
 function pfNormalizeEV(value){
- const out=pfZeroEV();PF_EV_KEYS.forEach(k=>out[k]=clamp(Math.floor(Number(value&&value[k])||0),0,32));
+ const out=pfZeroEV();
+ PF_EV_KEYS.forEach(k=>out[k]=clamp(Math.floor(Number(value&&value[k])||0),0,32));
  let total=pfEVTotal(out);
- if(total>66){for(let i=PF_EV_KEYS.length-1;i>=0&&total>66;i--){const k=PF_EV_KEYS[i],n=Math.min(out[k],total-66);out[k]-=n;total-=n;}}
+ if(total>66){
+  for(let i=PF_EV_KEYS.length-1;i>=0&&total>66;i--){
+   const k=PF_EV_KEYS[i],n=Math.min(out[k],total-66);
+   out[k]-=n;total-=n;
+  }
+ }
  return out;
 }
 function pfEVTotal(ev){return PF_EV_KEYS.reduce((n,k)=>n+(Number(ev[k])||0),0);}
@@ -5862,7 +5868,7 @@ function pfUseParty(p){
 }
 function pfRenderEVEditor(){
  pfEnsureDraftEVs();let activeId=v24DraftSix[0];
- openSystemModal(`<h2>EFFORT VALUES · 노력치 설정</h2><p>캐릭터마다 총 66포인트. 스탯별 최대 32포인트이며, 노력치 1당 해당 능력치가 1 증가해.</p>
+ openSystemModal(`<h2>EFFORT VALUES · 노력치 설정</h2><p>캐릭터마다 총 66포인트(전체 합계). 각 스탯은 최대 32포인트이며, 노력치 1당 해당 능력치가 1 증가해.</p>
  <div id="pfEVTabs" style="display:flex;flex-wrap:wrap;gap:5px;margin:10px 0"></div><div id="pfEVEditor"></div>
  <label style="display:block;margin-top:12px;font-size:10px;color:#b9cce4">파티 이름<input id="pfPartyName" maxlength="32" value="${pfEscape(pfDraftPartyName)}" style="display:block;width:100%;margin-top:6px;padding:10px;border:1px solid #536985;border-radius:8px;background:#0b1523;color:white"></label>
  <button class="btn primary full" id="pfSaveParty" style="margin-top:12px">파티 저장</button><button class="btn full" id="pfBackClass" style="margin-top:7px">클래스 설정으로 돌아가기</button>`);
@@ -5872,7 +5878,7 @@ function pfRenderEVEditor(){
   v24DraftSix.forEach(id=>{const b=document.createElement("button");b.className="btn";b.type="button";b.textContent=DATA[id].name+(id===activeId?" ✓":"");b.style.cssText="font-size:10px;padding:7px 9px;"+(id===activeId?"border:2px solid #5cdeed;background:#23445a":"");b.onclick=()=>{activeId=id;drawTabs();drawEditor();};tabs.appendChild(b);});
  }
  function drawEditor(){
-  const ev=pfDraftEVs[activeId],total=pfEVTotal(ev),remain=66-total;
+  const ev=pfDraftEVs[activeId],total=pfEVTotal(ev),remain=Math.max(0,66-total);
   editor.innerHTML=`<div style="padding:11px;border:1px solid #40536d;border-radius:10px;background:#0d1a2b">
    <div style="display:flex;justify-content:space-between"><b>${pfEscape(DATA[activeId].name)}</b><b style="color:${remain===0?"#8ee6c1":"#f0d28a"}">${total} / 66</b></div>
    <div style="height:7px;border-radius:9px;background:#26384e;overflow:hidden;margin:8px 0 12px"><div style="height:100%;width:${total/66*100}%;background:#67d8bd"></div></div>
