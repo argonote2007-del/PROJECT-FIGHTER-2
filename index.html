@@ -287,6 +287,30 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 .onlineStatus{font-size:11px;line-height:1.6;color:#b9cce4;min-height:24px;white-space:pre-wrap}
 
 </style>
+
+<!-- v0.31.4: 전투 화면 배경 투명화 -->
+<style id="pfBattleTransparentBackgroundV0314">
+  /* 스킬 버튼 자체(.move)는 유지하고, 버튼 주변 패널만 투명화 */
+  #battleScreen .skillPanel {
+    background: transparent !important;
+    border-left-color: transparent !important;
+  }
+  #battleScreen .skillPanel .skillHeader,
+  #battleScreen .skillPanel .hint {
+    background: transparent !important;
+  }
+  #battleScreen #selectedLabel {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* 캐릭터 일러스트 뒤의 색상 원형 배경을 제거해 경기장 배경이 보이도록 */
+  #battleScreen .portrait {
+    background: transparent !important;
+  }
+</style>
+
 </head>
 <body>
 
@@ -422,7 +446,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.31.1 · MAIN MENU</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.31.4 · MAIN MENU</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -6688,4 +6712,17 @@ el('onlineLeave').addEventListener('click',async()=>{
 })();
 </script>
 
+
+<style id="pfMainMenuCentering">
+/* 메인 메뉴 전체 묶음을 화면의 가로·세로 중앙에 배치 */
+#selectScreen{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+#pfMainMenuView{width:100%;min-height:calc(100vh - 55px);min-height:calc(100dvh - 55px);display:flex;flex-direction:column;justify-content:center;align-items:stretch}
+#pfMainMenuView>.logo,#pfMainMenuView>.sub{text-align:center}
+#pfMainMenuView>.pfMenuGrid{width:100%;margin:22px 0}
+#pfMainMenuView>.pfMenuGrid>.pfMenuCard{width:100%}
+#pfMainMenuView>.pfMenuGrid~p{margin-bottom:0}
+@supports(padding:env(safe-area-inset-bottom)){
+ #pfMainMenuView{min-height:calc(100dvh - 55px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+</style>
 </body>
