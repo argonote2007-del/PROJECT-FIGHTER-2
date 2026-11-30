@@ -125,6 +125,11 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 .turnBadge.field{border-color:#c3a3ff;background:#30254a;color:#f0e4ff}
 .turnBadge.team{border-color:#79d8bc;background:#123b36;color:#caffed}
 .turnBadge.personal{border-color:#e0bd73;background:#40331a;color:#ffedc2}
+.conditionBadge{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border:1px solid;border-radius:6px;font-size:9px;font-weight:1000;line-height:1.35;white-space:nowrap;box-shadow:0 1px 5px #0005}
+.conditionBadge .conditionIcon{font-size:13px;line-height:1}
+.conditionBadge.sleep{border-color:#9b8be8;background:#30264c;color:#e5dcff}
+.conditionBadge.freeze{border-color:#70d8f4;background:#12394a;color:#c9f5ff}
+.conditionBadge.burn{border-color:#ff9864;background:#512819;color:#ffe0ca}
 .hpText{display:flex;justify-content:space-between;font-size:10px;margin-top:7px;font-variant-numeric:tabular-nums}
 .hpValue.damaged{color:#ff8799;animation:hpPulse .4s ease-out}
 @keyframes hpPulse{50%{transform:scale(1.18)}100%{transform:scale(1)}}
@@ -446,7 +451,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.31.4 · MAIN MENU</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.31.5 · STATUS ICONS</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -2406,6 +2411,11 @@ function resourceHTML(f){
    신규 지속 효과는 f.timedEffects=[{name:"효과명",turns:3,type:"personal"}] 형태로 추가 가능. */
 function turnBadgesHTML(f){
  const badges=[];
+ const conditions=[];
+ /* 주요 상태이상은 글자와 함께 직관적인 아이콘으로 캐릭터 이름 옆에 표시한다. */
+ if(f.sleeping)conditions.push('<span class="conditionBadge sleep" title="수면 상태" aria-label="수면 상태"><span class="conditionIcon">😴</span><span>수면</span></span>');
+ if(f.frozen)conditions.push('<span class="conditionBadge freeze" title="빙결 상태" aria-label="빙결 상태"><span class="conditionIcon">❄️</span><span>빙결</span></span>');
+ if(f.burned)conditions.push('<span class="conditionBadge burn" title="화상 상태" aria-label="화상 상태"><span class="conditionIcon">🔥</span><span>화상</span></span>');
  const manaTurns=Math.max(0,Number(f.manaZoneEvasionTurns)||0);
  if(manaTurns>0)badges.push({name:"마나존",turns:manaTurns,type:"team"});
  /* 나하트의 암옥의 사냥터도 캐릭터 이름 옆에서 남은 턴을 표시한다. */
@@ -2425,8 +2435,7 @@ function turnBadgesHTML(f){
     badges.push({name:String(effect.name),turns,type:effect.type||"personal"});
   });
  }
- if(!badges.length)return '<span class="turnBadges" aria-label="활성 지속 효과 없음"></span>';
- return '<span class="turnBadges">'+badges.map(b=>
+ return '<span class="turnBadges">'+conditions.join('')+badges.map(b=>
   `<span class="turnBadge ${b.type==='field'?'field':b.type==='team'?'team':'personal'}" title="${b.name} 지속 ${b.turns}턴">${b.name} ${b.turns}턴</span>`
  ).join('')+'</span>';
 }
