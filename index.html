@@ -6608,7 +6608,10 @@ el('onlineLeave').addEventListener('click',async()=>{
 
 <style id="pfMainNavigationStyles">
 #pfMainMenuView,#pfBattleModeView,#pfCharacterMenuView,#pfPartyMenuView,#pfAdminMenuView{max-width:760px;margin:0 auto;padding:14px 12px 28px}
-.pfMenuGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:22px 0}
+.pfMenuGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:22px 0}
+.pfMenuGrid .pfMenuCard{width:100%;min-height:82px;flex-direction:row;justify-content:flex-start;text-align:left;padding:14px 18px}
+.pfMenuGrid .pfMenuIcon{width:42px;flex:0 0 42px;text-align:center}
+.pfMenuGrid .pfMenuCard small{margin-left:auto;text-align:right;max-width:42%}
 .pfMenuCard{min-height:126px;border:1px solid #40536d;border-radius:16px;background:linear-gradient(145deg,#17283e,#0b1422);color:#f4f7fb;padding:18px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-weight:900;letter-spacing:.5px;box-shadow:0 8px 22px #0004}
 .pfMenuCard:active{transform:scale(.98);background:#203650}
 .pfMenuIcon{font-size:30px}.pfMenuCard small{font-size:11px;color:#a9bbd0;font-weight:500;letter-spacing:0}
