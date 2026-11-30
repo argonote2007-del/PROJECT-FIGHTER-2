@@ -316,6 +316,18 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
   }
 </style>
 
+
+<style id="pfIPhoneSafeAreaFixV0316">
+/* iPhone 상태 표시줄/노치 영역과 메뉴 콘텐츠가 겹치지 않도록 안전 여백 적용 */
+#selectScreen.screen {
+  padding-top: max(20px, env(safe-area-inset-top));
+  padding-right: max(13px, env(safe-area-inset-right));
+  padding-bottom: max(35px, env(safe-area-inset-bottom));
+  padding-left: max(13px, env(safe-area-inset-left));
+  scroll-padding-top: env(safe-area-inset-top);
+}
+</style>
+
 </head>
 <body>
 
