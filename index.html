@@ -573,18 +573,19 @@ const DATA={
 
  gilgamesh:{
   name:"길가메시",title:"영웅왕",color:"#f5cb62",
-  stats:{hp:180,atk:120,def:90,tec:120,res:70,spd:100},
-  resource:"방심",max:3,
-  resourceDesc:"전투 시작 시 방심 3개. 실제 피해를 입은 타격마다 1개 감소. 자동 회복은 없다. 방심이 0개일 때만 에누마 엘리시 사용 가능.",
+  stats:{hp:180,atk:130,def:90,tec:130,res:70,spd:100},
+  trait:"전능의별 — 전투에 나왔을 때 상대의 기술 4개와 상대 파티의 3명을 확인할 수 있다. 상대가 교체하거나 새로 출전할 때마다 정보를 갱신한다.",
+  resource:"전능의별",max:0,
+  resourceDesc:"전투에 나왔을 때 상대의 기술 4개와 상대 파티의 3명을 확인할 수 있다. 상대가 교체하거나 새로 출전할 때마다 정보를 갱신한다.",
   moves:[
    M("gate","게이트 오브 바빌론",40,10,100,0,"adaptive",
     "위력 40의 공격을 3회 가한다. 물리와 특수 중 더 높은 피해를 주는 유형을 선택해 세 타격에 적용한다.",3),
-   M("chain","하늘의 사슬",50,12,90,0,"special",
-    "명중 시 상대에게 3턴간 교체 불가 상태 부여.",1,{effect:"chain"}),
-   M("shield","하늘의 방패",0,10,100,2,"status",
-    "이번 턴 모든 피해를 차단한다. 첫 사용은 100%, 연속 사용은 성공 확률 1/3.",1,{effect:"shield"}),
+   M("chain","하늘의 사슬",80,12,90,0,"special",
+    "위력 80의 특수 공격. 명중 시 상대에게 3턴간 교체 불가 상태를 부여한다.",1,{effect:"chain"}),
+   M("melammuDingir","멜람무 딘기르",20,8,90,0,"special",
+    "특수 공격. 위력 20의 공격을 7회 가한다.",7),
    M("ultimate","에누마 엘리시",150,1,100,0,"physical",
-    "방심이 0개일 때만 사용 가능한 궁극기.",1,{ultimate:true})
+    "조건 없이 사용할 수 있는 궁극기.",1,{ultimate:true})
   ]
  },
 
@@ -594,10 +595,10 @@ const DATA={
   resource:"변용",max:300,
   resourceDesc:"매 턴 시작 시 공격과 스피드에 총 300을 배분한다. 공격 + 스피드 = 300.",
   moves:[
-   M("chain","하늘의 사슬",80,10,100,0,"physical",
-    "위력 80의 물리 공격."),
-   M("perfectForm","완전한 형태",0,10,100,0,"status",
-    "공격하지 않고 자신의 HP를 50 회복한다.",1,{effect:"heal",heal:50}),
+   M("chain","하늘의 사슬",100,10,100,0,"physical",
+    "위력 100의 물리 공격."),
+   M("ageOfBabylon","에이지 오브 바빌론",40,8,90,0,"physical",
+    "물리 공격. 위력 40의 공격을 3회 가한다.",3),
    M("wisdom","백성의 예지",0,10,100,0,"status",
     "이번 전투에서 사용된 기술 하나를 복사한다. 복사한 기술은 각각 한 번만 복사할 수 있다.",1,{effect:"copy"}),
    M("enkiduUltimate","에누마 엘리시",0,5,90,0,"physical",
@@ -612,7 +613,7 @@ const DATA={
   resourceDesc:"상대가 가하는 능력치 하락과 디버프에 면역이다.",
   moves:[
    M("rounds","라운즈 오브 레온하트",0,8,100,0,"status",
-    "자신의 파티에 있는 다른 캐릭터의 기술을 사용한다. 3대3 전용.",1,{partyOnly:true}),
+    "자신의 파티에 있는 다른 캐릭터의 기술을 사용한다. 쓰러진 아군 캐릭터의 기술도 선택할 수 있다.",1),
    M("utopia","유토피 퓌르가투아르",60,10,100,2,"physical",
     "우선도 +2의 물리 공격."),
    M("haste","신속",0,4,100,0,"status",
@@ -624,7 +625,7 @@ const DATA={
 
  merlin:{
   name:"멀린",title:"꽃의 마술사",color:"#d6a5f0",
-  stats:{hp:165,atk:60,def:60,tec:120,res:80,spd:80},
+  stats:{hp:165,atk:60,def:60,tec:140,res:80,spd:80},
   resource:"환술",max:1,
   resourceDesc:"전투 시작 시 현재 HP는 60. HP가 0이 되면 한 번만 환술이 깨지고 HP 165로 부활한다.",
   moves:[
@@ -633,7 +634,7 @@ const DATA={
    M("interference","몽마의 개입",60,8,95,0,"special",
     "상대가 수면 상태라면 위력이 2배가 된다.",1,{doubleIfSleep:true}),
    M("heroCreation","영웅 작성",0,4,100,0,"status",
-    "자신의 파티 캐릭터와 교체하고 해당 캐릭터의 공격과 특공 랭크를 1 올린다. 3대3 전용.",1,{partyOnly:true}),
+    "자신의 파티에 있는 다른 캐릭터와 교체한다. 교체한 캐릭터의 공격과 특공 랭크를 각각 1 상승시킨다.",1,{effect:"heroCreation"}),
    M("garden","가든 오브 아발론",0,null,100,0,"status",
     "4턴 동안 필드에 있는 모든 캐릭터가 턴 종료 시 최대 HP의 1/8을 회복한다. 모든 기술의 명중률이 1.5배가 된다.",1,{effect:"field:garden"})
   ]
@@ -1189,7 +1190,7 @@ function makeFighter(id){
   baseStats:{...d.stats},
   pp:d.moves.map(m=>m.pp===null?null:m.pp),
 
-  resource:id==="gilgamesh"?3:0,
+  resource:0,
 
   guard:false,
   perfectGuard:false,
@@ -1275,8 +1276,6 @@ function canUse(f,i){
 
  if(f.pp[i]!==null&&f.pp[i]<=0)return false;
 
- if(f.id==="gilgamesh"&&m.id==="ultimate"&&f.resource>0)
-  return false;
 
  if(m.effect==="copy"&&availableCopyOptions().length===0)
   return false;
@@ -2531,6 +2530,21 @@ function updateInfo(id,f){
   next.classList.add("gain");
 }
 
+let gilgameshIntelKey="";
+function showGilgameshIntel(){
+ if(!battle)return;
+ const owner=active("player"), foe=active("cpu");
+ if(!owner||owner.id!=="gilgamesh"){gilgameshIntelKey="";return;}
+ if(!foe)return;
+ const key=String(battle.player.activeIndex)+":"+owner.id+":"+battle.cpu.activeIndex+":"+foe.id;
+ if(gilgameshIntelKey===key)return;
+ gilgameshIntelKey=key;
+ const roster=battle.cpu.team.map((f,i)=>`<div class="v24TeamCard" style="width:100%;margin:5px 0"><span><b>${i+1}. ${f.name}${i===battle.cpu.activeIndex?" · 출전 중":""}</b><small>HP ${f.hp}/${f.maxHp}${f.hp<=0?" · 전투불능":""}</small></span></div>`).join("");
+ const moves=movesOf(foe).map((m,i)=>`<div class="v24TeamCard" style="width:100%;margin:5px 0"><span><b>${m.name}</b><small>${m.type==="physical"?"물리":m.type==="special"?"특수":m.type==="status"?"변화":m.type} · 위력 ${m.hits>1?(m.power||0)+" × "+m.hits:(m.power||0)} · 명중 ${m.accuracy}% · PP ${foe.pp[i]===null?"미정":foe.pp[i]+"/"+m.pp}</small></span></div>`).join("");
+ openSystemModal(`<h2>전능의별 · 정보 공개</h2><p><b>상대 파티</b></p>${roster}<p style="margin-top:14px"><b>${foe.name}의 기술</b></p>${moves}<button class="btn full" id="gilgameshIntelClose" style="margin-top:10px">확인</button>`);
+ const close=$("gilgameshIntelClose");if(close)close.onclick=closeSystemModal;
+}
+
 function renderBattle(){
  if(!battle)return;
 
@@ -2566,6 +2580,7 @@ function renderBattle(){
  }
 
  renderMoves();
+ showGilgameshIntel();
 }
 
 /* =========================================================
@@ -2808,8 +2823,6 @@ function showDetail(i){
 
  let extra="";
 
- if(f.id==="gilgamesh"&&m.id==="ultimate"&&f.resource>0)
-  extra=" 현재 방심이 남아 있어 사용할 수 없다.";
 
  if(f.id==="merlin"&&m.id==="garden")
   extra+=" 가든 오브 아발론의 PP는 아직 미정이다.";
@@ -2841,7 +2854,7 @@ function renderMoves(){
 
   const locked=
    (m.partyOnly&&!(battle.mode==="team"&&v24HasPartyTarget(f,m)))||
-   (f.id==="gilgamesh"&&m.id==="ultimate"&&f.resource>0);
+   false;
   const cooling=!!(f.cooldowns&&f.cooldowns[m.id]>0);
 
   const b=document.createElement("button");
@@ -3074,15 +3087,6 @@ function applyDamage(target,amount,source,flags=null){
  if(target.hp<=0&&target.nahatAtonement&&source&&source!==target&&source.hp>0){
   source.hp=0;target.nahatAtonement=false;
   log("속죄의 비석 발동! 나하트와 공격자가 함께 쓰러졌다!");
- }
-
- if(actual>0&&target.id==="gilgamesh"&&target.resource>0){
-  target.resource--;
-
-  log("길가메시의 방심 -1! 남은 방심: "+target.resource);
-
-  if(target.resource===0)
-   log("영웅왕의 방심이 사라졌다! 에누마 엘리시 해금!");
  }
 
  if(target.hp<=0&&target.id==="merlin"&&target.illusionAvailable){
@@ -4705,12 +4709,6 @@ async function startBattle(){
   DATA[enemy].name
  );
 
- if(selectedCharacter==="gilgamesh")
-  log("영웅왕 출전! 방심 카운터 3개 획득!");
-
- if(enemy==="gilgamesh")
-  log("상대 영웅왕 출전! 방심 카운터 3개 획득!");
-
  if(selectedCharacter==="merlin")
   log("멀린의 환술 발동 준비. 현재 HP 60.");
 
@@ -5897,7 +5895,7 @@ execute=async function(side,index,moveOverride,order){
    await v24ResolveFaints();return;
   }
   if(m.id==="rounds"&&actor.id==="richard"){
-   const target=await v24PartyTargetPicker(side,battle[side].activeIndex);
+   const target=await v24PartyTargetPicker(side,battle[side].activeIndex,true);
    if(!target)return;
    const chosen=await v24RichardMovePicker(target.f);
    if(!chosen)return;
