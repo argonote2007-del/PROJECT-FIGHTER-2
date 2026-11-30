@@ -292,7 +292,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.31.0 · MAIN MENU UPDATE</div>
+ <div class="sub">TURN BATTLE / v0.31.1 · MAIN MENU UPDATE</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -422,7 +422,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.31.0 · MAIN MENU</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.31.1 · MAIN MENU</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -6213,7 +6213,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.31.0";
+const PF_BUILD_VERSION="v0.31.1";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -6631,7 +6631,15 @@ el('onlineLeave').addEventListener('click',async()=>{
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
- const show=v=>{[home,battle,chars,parties,admin].forEach(x=>x.classList.add('hidden'));v.classList.remove('hidden');root.scrollTop=0;window.scrollTo(0,0);};
+ const views=[home,battle,chars,parties,admin];
+ const show=v=>{
+  // 기존 화면의 패널은 DOM에 그대로 보존하고, 현재 메뉴 화면만 표시한다.
+  Array.from(root.children).forEach(node=>{
+   if(views.includes(node))node.classList.toggle('hidden',node!==v);
+   else node.classList.add('hidden');
+  });
+  root.scrollTop=0;window.scrollTo(0,0);
+ };
  const back=(view)=>{const b=document.createElement('button');b.type='button';b.className='btn pfNavBack';b.textContent='← 메인 화면';b.addEventListener('click',()=>show(home));view.prepend(b);};
  card('⚔️','전투','온라인 / 오프라인',()=>show(battle));
  card('🧙','캐릭터','캐릭터 정보와 상세 능력',()=>{if(typeof renderCards==='function')renderCards();show(chars);});
@@ -6658,8 +6666,12 @@ el('onlineLeave').addEventListener('click',async()=>{
  for(const id of adminNodes){const el=$(id);if(!el)continue;const panel=el.closest('.panel');if(panel&&!moved.has(panel)){moved.add(panel);admin.appendChild(panel);}}
  const adminTitle=document.createElement('div');adminTitle.className='pfNavTitle';adminTitle.textContent='관리자 설정';
  const adminSub=document.createElement('div');adminSub.className='pfNavSub';adminSub.textContent='이미지, 배경, 사운드 및 기타 게임 설정';admin.prepend(adminTitle,adminSub);back(admin);
- // Remove old launch and navigation buttons from the old selection layout.
- ['startBtn','partyManageBtn','onlineEntry'].forEach(id=>{const el=$(id);if(el){const panel=el.closest('.panel');if(panel&&panel.querySelectorAll('button').length===1)panel.remove();else el.remove();}});
+ // 기존 기능 버튼은 제거하면 이벤트 연결이 끊기므로 DOM에 보존하고 화면에서만 감춘다.
+ // 오프라인/온라인 메뉴는 아래 버튼을 코드로 클릭해 기존 기능을 그대로 실행한다.
+ ['startBtn','partyManageBtn','onlineEntry'].forEach(id=>{
+  const el=$(id);
+  if(el){el.style.display='none';el.setAttribute('aria-hidden','true');}
+ });
  // Party management becomes its own destination; reuse the existing full party editor and storage logic.
  const pt=document.createElement('div');pt.className='pfNavTitle';pt.textContent='파티 관리';
  const ps=document.createElement('div');ps.className='pfNavSub';ps.textContent='파티를 만들고 캐릭터·클래스·노력치·장착 기술을 저장할 수 있어.';
