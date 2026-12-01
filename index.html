@@ -2269,6 +2269,17 @@ async function announceStatusNotice(message){
  node.classList.remove("statusNoticeOut");
 }
 
+let actionHadStateNotice=false;
+function isDamageOnlyLog(message){
+ const text=String(message??"");
+ // 피해량만 알리는 전투 로그는 중앙 자막에서 제외한다.
+ if(/에게\s*[\d,]+\s*피해[!.。]?$/.test(text))return true;
+ if(/추가 타격:\s*[\d,]+\s*피해[!.。]?$/.test(text))return true;
+ if(/반동 피해\s*[\d,]+[!.。]?$/.test(text))return true;
+ // 쉴드·방어·생존 등 별도 변화가 함께 있는 문구는 자막에 표시한다.
+ if(/쉴드|방어|차단|급소|근성|속죄|부활|무효|감소|회피|상태|랭크|회복|교체|봉쇄|효과가 종료|효과가 해제/.test(text))return false;
+ return /피해|데미지/.test(text);
+}
 function log(s){
  if(!battle)return;
  const hiddenEnemy=active("cpu");
@@ -2277,6 +2288,11 @@ function log(s){
  battle.logs.push(s);
  $("log").textContent=battle.logs.slice(-18).join("\n");
  $("log").scrollTop=$("log").scrollHeight;
+ // 피해량 이외의 전투 상태 변화는 중앙 자막에도 표시한다.
+ if(!isDamageOnlyLog(s)){
+  actionHadStateNotice=true;
+  announce(String(s));
+ }
 }
 
 /* =========================================================
@@ -4057,6 +4073,7 @@ async function execute(side,index,moveOverride,order){
  const d=active(other);
 
  if(!a||!d||a.hp<=0||d.hp<=0)return;
+ actionHadStateNotice=false;
 
  let m=moveOverride||(
   index===-1?STRUGGLE:movesOf(a)[index]
@@ -4308,7 +4325,9 @@ async function execute(side,index,moveOverride,order){
    }
    damage=damageOf(a,d,currentMove,chosenType,critical);
    actual=applyDamage(d,damage,a,{ignoreTraits:!!currentMove.ignoreTraits||a.id==="asta",ignoreDefense:!!currentMove.ignoreDefense,unavoidable:!!currentMove.unavoidable,critical,movePower:Number(currentMove.power)||0});
-   if(critical&&actual>0)log("✨ 급소 명중! "+currentMove.name+"의 피해가 1.5배가 되었다.");
+   if(critical&&actual>0){
+    log("✨ 급소에 맞았다!");
+   }
 
    if(actual>0){
     total+=actual;
@@ -4367,10 +4386,10 @@ async function execute(side,index,moveOverride,order){
 
  a.switchedIn=false;
 
- if(total>0)
-  announce(d.name+"에게 총 "+total+"의 피해!");
- else
-  announce("피해를 입히지 못했다!");
+ if(!actionHadStateNotice){
+  if(total>0)announce(d.name+"에게 총 "+total+"의 피해!");
+  else announce("피해를 입히지 못했다!");
+ }
 
  renderBattle();
  await captionDelay(1500);
