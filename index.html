@@ -463,7 +463,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.33.0 · SHARED CLASS SKILLS</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.35.0 · SKILL LOADOUT PREVIEW</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -6189,9 +6189,11 @@ function pfRenderEVEditor(){
  }
  function drawEditor(){
   const ev=pfDraftEVs[activeId],total=pfEVTotal(ev),remain=Math.max(0,66-total);
+  const equippedMoves=pfNormalizeSkillLoadout(activeId,pfDraftSkills[activeId]).map(moveId=>pfAvailableMoves(activeId).find(m=>m.id===moveId)).filter(Boolean);
   editor.innerHTML=`<div style="padding:11px;border:1px solid #40536d;border-radius:10px;background:#0d1a2b">
    <div style="display:flex;justify-content:space-between"><b>${pfEscape(DATA[activeId].name)}</b><b id="pfEVTotalLabel" style="color:${remain===0?"#8ee6c1":"#f0d28a"}">${total} / 66</b></div>
    <div style="height:7px;border-radius:9px;background:#26384e;overflow:hidden;margin:8px 0 12px"><div id="pfEVTotalBar" style="height:100%;width:${total/66*100}%;background:#67d8bd"></div></div>
+   <div style="margin:0 0 12px;padding:10px;border:1px solid #526a87;border-radius:8px;background:#101f32"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px"><b style="font-size:11px;color:#bcd2ed">EQUIPPED SKILLS · 장착 기술</b><b style="font-size:10px;color:#8ee6c1">${equippedMoves.length}/4</b></div><div style="display:grid;gap:5px">${equippedMoves.map((m,i)=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 7px;border-radius:6px;background:#172b42"><b style="font-size:10px">${i+1}. ${pfEscape(m.name)}</b><small style="font-size:9px;color:#a9bfd8;text-align:right">${m.type==="status"?"변화":`${m.type==="physical"?"물리":"특수"} · 위력 ${m.power}`} · PP ${m.pp===null?"미정":m.pp}</small></div>`).join("")}</div></div>
    ${PF_EV_KEYS.map(k=>`<div style="padding:9px 0;border-top:1px solid #283c54"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:12px">${PF_EV_LABELS[k]}</b><b data-ev-value="${k}" style="min-width:42px;text-align:right;color:#8ee6c1">${ev[k]} / 32</b></div><input type="range" min="0" max="32" step="1" value="${ev[k]}" data-ev-range="${k}" aria-label="${PF_EV_LABELS[k]} 노력치" style="width:100%;margin:10px 0 2px;accent-color:#67d8bd;touch-action:pan-y"><div style="display:flex;justify-content:space-between;color:#8299b5;font-size:9px"><span>0</span><span>32</span></div></div>`).join("")}
    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><small id="pfEVRemain" style="color:#9fb3ce">남은 노력치 ${remain}</small><button type="button" class="btn" id="pfResetEV" style="font-size:9px;padding:6px 9px">초기화</button></div></div>`;
   editor.querySelectorAll("[data-ev-range]").forEach(input=>input.oninput=()=>{
