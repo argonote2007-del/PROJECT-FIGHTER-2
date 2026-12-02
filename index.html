@@ -333,7 +333,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.36.0 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.37.0 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -463,7 +463,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.36.0 · KARNA UPDATE</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.37.0 · ULTIMATE CENTER VFX</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -3524,7 +3524,13 @@ async function playFX(side,user,m,hit,onImpact,durationOverride){
   await delay(180);
  }
 
- const target=centerOf(guard?attacker:defender);
+ // 궁극기는 사용자/대상 위치가 아니라 전투 화면(아레나)의 정중앙에 VFX를 표시한다.
+ // 일반 기술과 방어 기술은 기존 위치 기준을 그대로 유지한다.
+ const arenaRect=$("arena").getBoundingClientRect();
+ const target=ultimate?{
+  x:arenaRect.width/2,
+  y:arenaRect.height/2
+ }:centerOf(guard?attacker:defender);
  const sprite=spriteFX(url,m,color,duration,target);
 
  const token=++effectToken;
@@ -6421,7 +6427,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.36.0";
+const PF_BUILD_VERSION="v0.37.0";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -6838,7 +6844,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='PROJECT <span>FIGHTER</span>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='TURN BATTLE / v0.36.0';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='TURN BATTLE / v0.37.0';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
