@@ -1,5 +1,5 @@
 {
-  "version": 1795873334598,
+  "version": 1796206983910,
   "art": {
     "gilgamesh": {
       "path": "assets/shared/art/gilgamesh.png",
@@ -114,6 +114,10 @@
     "altria__excalibur": {
       "path": "assets/shared/vfx/altria__excalibur.jpg",
       "name": "알트리아 펜드래곤 · 약속된 승리의 검-엑스칼리버"
+    },
+    "siegfried__siegfriedNibelungen": {
+      "path": "assets/shared/vfx/siegfried__siegfriedNibelungen.png",
+      "name": "지크프리트 · 니벨룽겐의 노래"
     },
     "siegfried__siegfriedBalmung": {
       "path": "assets/shared/vfx/siegfried__siegfriedBalmung.jpg",
