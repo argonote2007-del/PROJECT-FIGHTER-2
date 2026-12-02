@@ -333,7 +333,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.31.1 · MAIN MENU UPDATE</div>
+ <div class="sub">TURN BATTLE / v0.36.0 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -463,7 +463,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.35.0 · SKILL LOADOUT PREVIEW</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.36.0 · KARNA UPDATE</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -550,7 +550,7 @@ fate:{
   subtitle:"페이트",
   icon:"♛",
   color:"#f5cb62",
-  characters:["gilgamesh","enkidu","richard","merlin","morgan","altria","siegfried","qinShiHuang","cuChulainn"]
+  characters:["gilgamesh","enkidu","richard","merlin","morgan","altria","siegfried","qinShiHuang","cuChulainn","karna"]
  },
  mh:{
   name:"MONSTER HUNTER",subtitle:"몬스터 헌터",icon:"✦",color:"#d78b62",
@@ -676,6 +676,20 @@ const DATA={
  }
 
  ,
+ karna:{
+  name:"카르나",title:"베푸는 영웅",color:"#e7a957",
+  trait:"황금의 갑옷-카바차&쿤달라 — 자신이 받는 모든 피해를 절반으로 한다. 비사비 샤크티 사용 후에는 특성이 사라진다.",
+  stats:{hp:170,atk:140,def:120,tec:60,res:120,spd:100},
+  resource:"마력방출(불꽃)",max:0,
+  resourceDesc:"태양신의 섬광으로 발동한다. 피해를 준 상대에게 화상을 부여한다.",
+  moves:[
+   M("karnaSolarFlare","태양신의 섬광",0,6,100,0,"status","자신의 공격 랭크를 1 올리고 마력방출(불꽃)을 부여한다.",1,{effect:"karnaSolarFlare"}),
+   M("karnaMahabharata","마하바라타",60,7,100,1,"physical","우선도 +1의 물리 공격."),
+   M("karnaBrahmastraKundala","브라흐마스트라-쿤달라",80,8,90,0,"physical","자신이 마력방출(불꽃) 상태일 때 위력이 50 증가한다.",1,{effect:"karnaBrahmastra"}),
+   M("karnaVasaviShakti","일륜이여 죽음에 복종하라-비사비 샤크티",200,1,100,0,"physical","사용 후 황금의 갑옷 특성이 사라지고 자신의 방어와 특방이 각각 절반이 된다.",1,{effect:"karnaVasaviShakti",ultimate:true})
+  ]
+ },
+
  /* ====================== BLACK CLOVER ====================== */
  asta:{
   name:"아스타",title:"다섯 잎의 마도서",color:"#8acb83",
@@ -842,6 +856,7 @@ const CLASS_NAMES=["세이버","아처","랜서","라이더","캐스터","어새
 const CLASS_EN={"세이버":"Saber","아처":"Archer","랜서":"Lancer","라이더":"Rider","캐스터":"Caster","어새신":"Assassin","버서커":"Berserker","쉴더":"Shielder","룰러":"Ruler","어벤져":"Avenger","문캔서":"Moon Cancer","얼터에고":"Alter Ego","프리텐더":"Pretender","포리너":"Foreigner"};
 const CLASS_ELIGIBILITY={
  gilgamesh:["세이버","아처","랜서","어새신","라이더","캐스터","버서커","룰러","얼터에고"],
+ karna:["랜서","아처","라이더"],
  asta:["세이버","어벤져"],
  magnaSwing:["어벤져","캐스터"],
  yuno:["랜서","캐스터","포리너"],
@@ -1038,6 +1053,7 @@ function statValue(f,key){
 
  if(key!=="hp")
   value*=rankMultiplier(f.ranks[key]||0);
+ if(f.id==="karna"&&!f.traitActive&&(key==="def"||key==="res"))value*=.5;
  if(key==="atk"&&f.burned)value*=.5;
 
  if(key==="spd"){
@@ -1250,6 +1266,8 @@ function makeFighter(id){
   malzenoGutsGranted:false,
   malzenoGutsReady:false,
   bloodActive:false,
+  traitActive:id==="karna",
+  manaBurstFire:false,
   frozen:false,
   freezeFresh:false,
   freezeActionsRemaining:0,
@@ -2961,6 +2979,7 @@ function powerOf(a,d,m){
 
  const r=count(a);
 
+ if(a.id==="karna"&&m.effect==="karnaBrahmastra"&&a.manaBurstFire)power+=50;
  if(a.id==="sein"&&m.id==="fault"&&r>0)power+=15;
  if(a.id==="veil"&&m.id==="collapse"&&r>=2)power=65;
  if(a.id==="chron"&&m.id==="future"&&r>=2)power=65;
@@ -3100,6 +3119,10 @@ function applyDamage(target,amount,source,flags=null){
  }
 
  let incoming=Math.max(0,amount);
+ if(incoming>0&&target.id==="karna"&&target.traitActive&&!(flags&&flags.ignoreTraits)){
+  incoming=Math.max(1,Math.floor(incoming/2));
+  log("카르나의 황금의 갑옷! 받는 피해가 절반으로 감소했다.");
+ }
  if(incoming>0&&source&&source!==target)target.tookDamageThisTurn=true;
  let shieldDamage=0;
  if(incoming>0&&Number(target.shield)>0){
@@ -3628,10 +3651,11 @@ async function playOnlineFX(side,user,m,hit,onImpact){
    ORIGINAL CHARACTER EFFECTS
 ========================================================= */
 
-function onSuccessfulHit(a,d,m,order){
+function onSuccessfulHit(a,d,m,order,actualDamage=0){
  const sourceId=m.sourceId||a.id;
  const copied=!!m.copied;
 
+ if(a.id==="karna"&&a.manaBurstFire&&actualDamage>0&&d.hp>0)applyDebuff(d,"burn",1,a);
  if(m.effect==="sharedBurn"&&Math.random()<.30)applyDebuff(d,"burn",1,a);
  if(m.effect==="sharedFreeze"&&Math.random()<.30)applyDebuff(d,"freeze",1,a);
 
@@ -3801,6 +3825,14 @@ function activateStatus(side,actor,target,move){
  }
 
  const sourceId=move.sourceId||actor.id;
+
+ if(actor.id==="karna"&&move.effect==="karnaSolarFlare"){
+  changeRank(actor,"atk",1,actor);
+  actor.manaBurstFire=true;
+  log("카르나가 태양신의 섬광을 발동했다! 공격 랭크 +1, 마력방출(불꽃) 상태가 되었다.");
+  announce("태양신의 섬광 — 마력방출(불꽃)!");
+  return;
+ }
 
  if(move.effect==="sharedBurnStatus"||move.effect==="sharedFreezeStatus"||move.effect==="sharedToxic"){
   const accuracy=move.unavoidable?100:getAccuracy(move);
@@ -4358,7 +4390,13 @@ async function execute(side,index,moveOverride,order){
   total+=echoActual;
  }
  /* 한 번이라도 명중한 공격의 추가 효과 */
- onSuccessfulHit(a,d,currentMove,order);
+ onSuccessfulHit(a,d,currentMove,order,total);
+
+ if(a.id==="karna"&&currentMove.effect==="karnaVasaviShakti"&&a.traitActive){
+  a.traitActive=false;
+  log("비사비 샤크티의 대가! 황금의 갑옷이 사라지고 방어와 특방이 절반이 되었다.");
+  announce("황금의 갑옷 해제 — 방어·특방 절반!");
+ }
 
  if(currentMove.effect==="sharedSaberRecoil"&&total>0){
   const recoil=Math.max(1,Math.floor(total/3));
@@ -4428,9 +4466,9 @@ function endTurnEffects(){
    if(actual>0)damageFloat(f===p?"player":"cpu",actual,"#a4db6c");
   }
 
-  /* 화상: 턴 종료 시 최대 HP의 10% 피해 */
+  /* 화상: 턴 종료 시 최대 HP의 1/16 피해 */
   if(f.burned&&f.hp>0){
-   const burnDamage=Math.max(1,Math.floor(f.maxHp*.10));
+   const burnDamage=Math.max(1,Math.floor(f.maxHp/16));
    const dealt=applyDamage(f,burnDamage,f,{ignoreDefense:true});
    log(f.name+"이(가) 화상으로 "+dealt+" 피해를 받았다.");
    if(dealt>0)damageFloat(f===p?"player":"cpu",dealt,"#ff9b58");
@@ -6383,7 +6421,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.31.1";
+const PF_BUILD_VERSION="v0.36.0";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -6800,7 +6838,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='PROJECT <span>FIGHTER</span>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='TURN BATTLE';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='TURN BATTLE / v0.36.0';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
