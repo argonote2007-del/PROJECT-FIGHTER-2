@@ -1,5 +1,5 @@
 {
-  "version": 1796206983910,
+  "version": 1796224163832,
   "art": {
     "gilgamesh": {
       "path": "assets/shared/art/gilgamesh.png",
@@ -24,6 +24,10 @@
     "altria": {
       "path": "assets/shared/art/altria.png",
       "name": "알트리아 펜드래곤 · 일반 일러스트"
+    },
+    "karna": {
+      "path": "assets/shared/art/karna.png",
+      "name": "카르나 · 일반 일러스트"
     },
     "asta": {
       "path": "assets/shared/art/asta.png",
@@ -114,6 +118,10 @@
     "altria__excalibur": {
       "path": "assets/shared/vfx/altria__excalibur.jpg",
       "name": "알트리아 펜드래곤 · 약속된 승리의 검-엑스칼리버"
+    },
+    "karna__karnaVasaviShakti": {
+      "path": "assets/shared/vfx/karna__karnaVasaviShakti.jpg",
+      "name": "카르나 · 일륜이여 죽음에 복종하라-비사비 샤크티"
     },
     "siegfried__siegfriedNibelungen": {
       "path": "assets/shared/vfx/siegfried__siegfriedNibelungen.png",
