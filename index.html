@@ -120,6 +120,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 .playerArt .portrait,.enemyArt .portrait{opacity:1;transition:opacity 1.4s ease-in-out}
 .name{font-size:clamp(13px,3.6vw,19px);font-weight:1000}
 .nameLine{display:flex;align-items:center;flex-wrap:wrap;gap:5px 7px;min-width:0}
+.battleItem{width:22px;height:22px;flex:0 0 22px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #d8bd7a;border-radius:5px;background:#17243a;overflow:hidden;vertical-align:middle}.battleItem img{width:100%;height:100%;object-fit:contain;display:block}.battleItem span{font-size:15px;line-height:1}
 .turnBadges{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px;min-width:0}
 .turnBadge{display:inline-flex;align-items:center;padding:2px 5px;border:1px solid #6c91b8;border-radius:5px;background:#142b43;color:#d8efff;font-size:9px;font-weight:900;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}
 .turnBadge.field{border-color:#c3a3ff;background:#30254a;color:#f0e4ff}
@@ -333,7 +334,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.37.0 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.38.0 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -391,7 +392,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
  <div class="panel" id="assetAdminPanel">
   <h2>06 / GITHUB SHARED ASSETS</h2>
-  <p>관리자 기기에서 사진을 여러 장 선택해 캐릭터·기술 이펙트·배경에 연결한 뒤 ZIP으로 내보내. ZIP을 GitHub 저장소 최상위에 올리면 모든 기기가 같은 이미지를 불러와.</p>
+  <p>관리자 기기에서 사진을 여러 장 선택해 캐릭터·기술 이펙트·도구·배경에 연결한 뒤 ZIP으로 내보내. ZIP을 GitHub 저장소 최상위에 올리면 모든 기기가 같은 이미지를 불러와.</p>
   <div class="backgroundSettings" style="margin:12px 0">
    <label class="uploadSlot" style="display:block">갤러리에서 이미지 여러 장 선택
     <input id="bulkAssetFiles" type="file" accept="image/*" multiple>
@@ -463,7 +464,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.37.0 · ULTIMATE CENTER VFX</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.38.0 · ITEM SYSTEM</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -916,6 +917,31 @@ const CLASS_SHARED_MOVES={
   M("rider_reckless_tackle","이판사판 태클",150,8,90,0,"physical","이 기술을 사용한 다음 턴 자신은 행동할 수 없다.",1,{effect:"sharedSkipNextAction"})
  ]
 };
+
+/* v0.38.0 — PARTY EQUIPMENT */
+const PF_ITEMS={
+ guts_band:{id:"guts_band",name:"근성의 띠",type:"guts",description:"HP가 최대일 때 HP가 0이 되는 피해를 받으면 HP 1로 버틴다. 발동 후 소멸한다.",icon:"🎗️"},
+ saber_piece:{id:"saber_piece",name:"세이버 피스",type:"classBoost",className:"세이버",multiplier:1.2,description:"세이버 클래스 기술의 위력이 1.2배가 된다.",icon:"🔷"},
+ lancer_piece:{id:"lancer_piece",name:"랜서 피스",type:"classBoost",className:"랜서",multiplier:1.2,description:"랜서 클래스 기술의 위력이 1.2배가 된다.",icon:"🔱"},
+ archer_piece:{id:"archer_piece",name:"아처 피스",type:"classBoost",className:"아처",multiplier:1.2,description:"아처 클래스 기술의 위력이 1.2배가 된다.",icon:"🏹"},
+ rider_piece:{id:"rider_piece",name:"라이더 피스",type:"classBoost",className:"라이더",multiplier:1.2,description:"라이더 클래스 기술의 위력이 1.2배가 된다.",icon:"🐎"},
+ caster_piece:{id:"caster_piece",name:"캐스터 피스",type:"classBoost",className:"캐스터",multiplier:1.2,description:"캐스터 클래스 기술의 위력이 1.2배가 된다.",icon:"🔮"},
+ assassin_piece:{id:"assassin_piece",name:"어새신 피스",type:"classBoost",className:"어새신",multiplier:1.2,description:"어새신 클래스 기술의 위력이 1.2배가 된다.",icon:"🗡️"},
+ berserker_piece:{id:"berserker_piece",name:"버서커 피스",type:"classBoost",className:"버서커",multiplier:1.2,description:"버서커 클래스 기술의 위력이 1.2배가 된다.",icon:"🔥"},
+ golden_apple:{id:"golden_apple",name:"금색 사과",type:"regen",fraction:1/16,description:"매 턴 종료 시 최대 HP의 1/16만큼 HP를 회복한다.",icon:"🍎"}
+};
+const PF_CLASS_PIECES={"세이버":"saber_piece","랜서":"lancer_piece","아처":"archer_piece","라이더":"rider_piece","캐스터":"caster_piece","어새신":"assassin_piece","버서커":"berserker_piece"};
+function pfClassSkillForMove(move){
+ if(!move)return null;
+ for(const [className,moves] of Object.entries(CLASS_SHARED_MOVES))if(moves.some(item=>item.id===move.id))return className;
+ return null;
+}
+function pfSkillOriginLabel(move){
+ const className=pfClassSkillForMove(move);
+ if(className)return className+" 클래스 기술";
+ if(UNIVERSAL_SHARED_MOVES.some(item=>item.id===move.id))return "공용 기술";
+ return "캐릭터 고유 기술";
+}
 const CLASS_ADVANTAGE={
  "세이버":{"랜서":2,"버서커":2,"아처":.5,"룰러":.5},
  "아처":{"세이버":2,"버서커":2,"랜서":.5,"룰러":.5},
@@ -998,7 +1024,7 @@ let audio=null;
 let profileOpen=false;
 let previousFocus=null;
 let allocationValue=150;
-const art={},transformArt={},transformFormArt={},vfx={},artVersion={};
+const art={},transformArt={},transformFormArt={},vfx={},itemArt={},artVersion={};
 window.pfAssetAdmin=false;
 
 function active(side){
@@ -1814,6 +1840,11 @@ async function restoreAssets(){
   $("vfxStatus").textContent=
    `기술 이펙트 ${v}/${VFX_IDS.length}개 복원 완료.`;
 
+  for(const itemId of Object.keys(PF_ITEMS)){
+   const blob=await dbRead("item:"+itemId);
+   if(blob)setURL(itemArt,itemId,blob);
+  }
+
   renderVFXLibrary();
 
  }catch(e){
@@ -2518,12 +2549,19 @@ function turnBadgesHTML(f){
  ).join('')+'</span>';
 }
 
-function infoHTML(f){
+function pfBattleItemHTML(f,isPlayer){
+ if(!f||!f.itemId||!PF_ITEMS[f.itemId]||f.itemConsumed)return "";
+ if(!isPlayer&&!f.itemRevealed)return "";
+ const item=PF_ITEMS[f.itemId],src=itemArt[f.itemId];
+ return `<span class="battleItem" title="${item.name}">${src?`<img src="${src}" alt="${item.name}">`:`<span>${item.icon}</span>`}</span>`;
+}
+function infoHTML(f,isPlayer=false){
  const pct=f.hp/f.maxHp*100;
 
  return `
   <div class="nameLine">
    <div class="name" style="color:${DATA[f.id].color}">${f.name}</div>
+   ${pfBattleItemHTML(f,isPlayer)}
    ${turnBadgesHTML(f)}
   </div>
   <button type="button" class="classBadge" data-class-badge="1"
@@ -2551,7 +2589,7 @@ function updateInfo(id,f){
  const box=$(id);
 
  if(box.dataset.id!==f.id){
-  box.innerHTML=infoHTML(f);
+  box.innerHTML=infoHTML(f,id==="playerInfo");
   box.dataset.id=f.id;
   box.dataset.hp=f.hp;
   return;
@@ -2570,6 +2608,14 @@ function updateInfo(id,f){
  }
 
  box.dataset.hp=f.hp;
+
+ const itemSlot=box.querySelector(".battleItem");
+ const itemTemp=document.createElement("div");
+ itemTemp.innerHTML=pfBattleItemHTML(f,id==="playerInfo");
+ const nextItem=itemTemp.firstElementChild;
+ if(itemSlot&&nextItem)itemSlot.replaceWith(nextItem);
+ else if(itemSlot&&!nextItem)itemSlot.remove();
+ else if(!itemSlot&&nextItem)box.querySelector(".nameLine .name")?.after(nextItem);
 
  const badgeBox=box.querySelector(".turnBadges");
  if(badgeBox){
@@ -2904,7 +2950,11 @@ $("detailClose").onclick=()=>
 function displayedMovePower(f,m){
  if(f&&f.id==="enkidu"&&m&&m.effect==="enkiduUltimate")
   return Math.max(0,Number(battle&&battle.totalUltimateUses)||0)*50;
- return m?(m.power||0):0;
+ let power=m?(m.power||0):0;
+ const item=f&&PF_ITEMS[f.itemId],skillClass=pfClassSkillForMove(m);
+ if(item&&item.type==="classBoost"&&!f.itemConsumed&&f.className===item.className&&skillClass===item.className)
+  power=Math.round(power*item.multiplier);
+ return power;
 }
 
 function renderMoves(){
@@ -3037,6 +3087,13 @@ function damageByType(a,d,m,type,critical=false){
  if(m.effect==="richardSword"&&a.id==="richard")
   power=m.power;
 
+ const equippedItem=PF_ITEMS[a.itemId];
+ const skillClass=pfClassSkillForMove(m);
+ if(equippedItem&&equippedItem.type==="classBoost"&&!a.itemConsumed&&
+    a.className===equippedItem.className&&skillClass===equippedItem.className){
+  power*=equippedItem.multiplier;
+ }
+
  const randomFactor=.9+Math.random()*.2;
 
  let result=Math.max(1,Math.floor(power*attack/defense*.5*randomFactor));
@@ -3137,6 +3194,13 @@ function applyDamage(target,amount,source,flags=null){
   if(movePower<=60){log("지크프리트의 아머 오브 파프니르! 위력 "+movePower+" 기술의 피해를 무효화했다.");return shieldDamage;}
   incoming=Math.floor(incoming*.5);
   log("아머 오브 파프니르! 받는 피해가 절반으로 감소했다.");
+ }
+ if(target.itemId==="guts_band"&&!target.itemConsumed&&target.hp===target.maxHp&&incoming>=target.hp){
+  const survived=Math.max(0,target.hp-1);
+  target.hp=1;target.itemConsumed=true;target.itemRevealed=true;
+  log(target.name+"의 근성의 띠 발동! HP 1로 버텼다! 근성의 띠는 소멸했다.");
+  announce("근성의 띠 발동 — HP 1로 버텼다!");
+  return shieldDamage+survived;
  }
  if(!(flags&&flags.ignoreTraits)&&target.id==="cuChulainn"&&target.hp>1&&incoming>=target.hp){
   const actual=target.hp-1;target.hp=1;
@@ -4484,6 +4548,15 @@ function endTurnEffects(){
   /* 방어 재사용 제한: 사용한 턴 종료 후 1턴 동안 잠금 */
   if(f.defenseCooldown>0)f.defenseCooldown--;
 
+  /* 금색 사과: 매 턴 종료 시 최대 HP의 1/16 회복. */
+  if(f.itemId==="golden_apple"&&!f.itemConsumed&&f.hp>0){
+   const firstReveal=!f.itemRevealed;
+   f.itemRevealed=true;
+   const healed=heal(f,Math.max(1,Math.floor(f.maxHp/16)));
+   log(f.name+"의 금색 사과 발동! "+(healed>0?"HP "+healed+" 회복.":"HP가 이미 최대치이거나 회복이 봉쇄되어 회복하지 못했다."));
+   if(firstReveal)announce(f.name+"의 금색 사과 발동!");
+  }
+
   /* 알트리아의 아발론: 매 턴 종료 시 최대 HP의 1/8 회복. */
   if(f.hp<=0)continue;
   if(f.id==="altria"){
@@ -4994,6 +5067,10 @@ window.collectLocalPFAssets=async()=>{
   }
   if(id==="nahat")for(const form of ["카니스","에쿠스","페리스","가루스"]){const blob=await dbRead("art-transform:nahat:"+form);if(blob)items.push({path:"art-transform/nahat__"+form,blob,name:"나하트 · "+form,kind:"nahatForm",id:form});}
  }
+ for(const itemId of Object.keys(PF_ITEMS)){
+  const blob=await dbRead("item:"+itemId);
+  if(blob)items.push({path:"items/"+itemId,blob,name:PF_ITEMS[itemId].name+" · 도구 일러스트",kind:"item",id:itemId});
+ }
  for(const id of VFX_IDS){
   const blob=await dbRead(vfxKey(id));
   if(blob){
@@ -5055,11 +5132,11 @@ async function exportLocalPFAssetsZip(){
  try{
   const items=await window.collectLocalPFAssets();
   if(!items.length)throw new Error("먼저 사진을 선택한 뒤 '선택한 이미지 게임에 일괄 등록'을 눌러 저장해 줘. 등록이 끝난 다음 ZIP 내보내기를 눌러야 해.");
-  const manifest={version:Date.now(),art:{},vfx:{},backgrounds:{}};
+  const manifest={version:Date.now(),art:{},vfx:{},items:{},backgrounds:{}};
   const files=[];
   for(const item of items){
    const ext=pfBlobExtension(item.blob);
-   const group=item.kind==="art"||item.kind==="artTransform"||item.kind==="nahatForm"?"art":item.kind==="vfx"?"vfx":"backgrounds";
+   const group=item.kind==="art"||item.kind==="artTransform"||item.kind==="nahatForm"?"art":item.kind==="vfx"?"vfx":item.kind==="item"?"items":"backgrounds";
    const fileGroup=(item.kind==="artTransform"||item.kind==="nahatForm")?"art-transform":group;
    const nahatFormSlug={"카니스":"canis","에쿠스":"equus","페리스":"felis","가루스":"garus"};
    const filePath="assets/shared/"+fileGroup+"/"+(item.kind==="nahatForm"?"nahat__"+(nahatFormSlug[item.id]||item.id):item.id.replace(":","__"))+"."+ext;
@@ -5088,6 +5165,7 @@ async function exportLocalPFAssetsZip(){
  const transformIds=IDS.filter(id=>DATA[id]&&DATA[id].transform);
  options.push({group:"나하트 변신 폼 일러스트",items:["카니스","에쿠스","페리스","가루스"].map(form=>({value:"nahatForm|"+form,label:"나하트 · "+form}))});
  if(transformIds.length)options.push({group:"캐릭터 변신 일러스트",items:transformIds.map(id=>({value:"artTransform|"+id,label:DATA[id].name+" · 변신"}))});
+ options.push({group:"도구 일러스트",items:Object.values(PF_ITEMS).map(item=>({value:"item|"+item.id,label:item.name+" · 도구"}))});
  options.push({group:"기술 이펙트",items:VFX_IDS.map(id=>{
   const [fighter,moveId]=id.split(":");
   const move=DATA[fighter].moves.find(m=>m.id===moveId);
@@ -5149,6 +5227,9 @@ async function exportLocalPFAssetsZip(){
      await dbWrite("art-transform:"+id,file);setURL(transformArt,id,file);
     }else if(kind==="vfx"){
      await dbWrite(vfxKey(id),file);setURL(vfx,id,file);
+    }else if(kind==="item"){
+     if(!PF_ITEMS[id])throw new Error("존재하지 않는 도구입니다: "+id);
+     await dbWrite("item:"+id,file);setURL(itemArt,id,file);
     }else if(kind==="background"||kind==="fieldBackground"){
      const bgId="bulk_"+Date.now().toString(36)+"_"+i+"_"+Math.random().toString(36).slice(2,7);
      const item={id:bgId,name:file.name||("배경 이미지 "+(bgUploads.length+1))};
@@ -5162,7 +5243,7 @@ async function exportLocalPFAssetsZip(){
     }
     done++;
    }
-   renderCards();renderVFXLibrary();renderBackgroundSettings();applyArenaBackground();
+   renderCards();renderVFXLibrary();renderBackgroundSettings();applyArenaBackground();if(battle)renderBattle();
    status.textContent="등록 완료: "+done+"개 이미지가 저장됐어. 필드 전용으로 지정한 이미지는 해당 필드에 자동 연결됐어. 아래 ZIP 내보내기를 눌러 GitHub에 올려 줘.";
    selectedFiles=[];fileInput.value="";drawRows();
   }catch(error){
@@ -5217,6 +5298,12 @@ window.applyCloudPFAssets=async(data)=>{
   if(!VFX_IDS.includes(id))continue;
   vfx[id]=meta.url;
   cacheBlob(meta.url,vfxKey(id));
+ }
+ const itemData=data.items||{};
+ for(const [itemId,meta] of Object.entries(itemData)){
+  if(!PF_ITEMS[itemId]||!meta||!meta.url)continue;
+  itemArt[itemId]=meta.url;
+  cacheBlob(meta.url,"item:"+itemId);
  }
  const bgData=data.backgrounds||{};
  const remoteBackgroundIds=new Set(Object.keys(bgData));
@@ -5704,8 +5791,8 @@ function v24BeginOnlineBattle(){
  if(!window.onlineBattleActive||window.onlineRole!=="host"||!window.onlineOpponentLineup||!window.onlineLineupSubmitted)return;
  const makeTeam=(ids,classMap,isMine)=>ids.map(id=>{
   const f=makeFighter(id);f.className=classMap[id]||null;
-  if(isMine){pfApplyEV(f,pfDraftEVs[id]);pfApplyLoadout(f,pfDraftSkills[id]);}
-  else if(window.onlineOpponentTeam){pfApplyEV(f,window.onlineOpponentTeam.evs&&window.onlineOpponentTeam.evs[id]);pfApplyLoadout(f,window.onlineOpponentTeam.skills&&window.onlineOpponentTeam.skills[id]);}
+  if(isMine){pfApplyEV(f,pfDraftEVs[id]);pfApplyLoadout(f,pfDraftSkills[id]);pfApplyItem(f,pfDraftItems[id]);}
+  else if(window.onlineOpponentTeam){pfApplyEV(f,window.onlineOpponentTeam.evs&&window.onlineOpponentTeam.evs[id]);pfApplyLoadout(f,window.onlineOpponentTeam.skills&&window.onlineOpponentTeam.skills[id]);pfApplyItem(f,window.onlineOpponentTeam.items&&window.onlineOpponentTeam.items[id]);}
   return f;
  });
  battle={
@@ -6109,7 +6196,7 @@ $("startBtn").onclick=startBattle;
 const PF_PARTY_STORAGE_KEY="project_fighter_saved_parties_v1";
 const PF_EV_KEYS=["hp","atk","tec","def","res","spd"];
 const PF_EV_LABELS={hp:"HP",atk:"공격",tec:"특공",def:"방어",res:"특방",spd:"스피드"};
-let pfSavedParties=[],pfEditingPartyId=null,pfDraftEVs={},pfDraftSkills={},pfDraftPartyName="",pfChoosingSavedParty=false;
+let pfSavedParties=[],pfEditingPartyId=null,pfDraftEVs={},pfDraftSkills={},pfDraftItems={},pfDraftPartyName="",pfChoosingSavedParty=false;
 
 function pfLoadParties(){
  try{const raw=localStorage.getItem(PF_PARTY_STORAGE_KEY),data=raw?JSON.parse(raw):[];pfSavedParties=Array.isArray(data)?data.filter(p=>p&&typeof p.id==="string"&&Array.isArray(p.members)&&p.members.length===6&&p.members.every(id=>!!DATA[id])):[];}
@@ -6136,12 +6223,32 @@ function pfEVTotal(ev){return PF_EV_KEYS.reduce((n,k)=>n+(Number(ev[k])||0),0);}
 function pfEnsureDraftEVs(){v24DraftSix.forEach(id=>{pfDraftEVs[id]=pfNormalizeEV(pfDraftEVs[id]||pfZeroEV());});}
 function pfEscape(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function pfPartyById(id){return pfSavedParties.find(p=>p.id===id)||null;}
+function pfNormalizeItems(value,members=v24DraftSix,classes=v24DraftClasses){
+ const out={},used=new Set();
+ for(const id of members){
+  const itemId=value&&value[id],item=PF_ITEMS[itemId];
+  if(!item||used.has(itemId))continue;
+  if(item.type==="classBoost"&&classes[id]!==item.className)continue;
+  out[id]=itemId;used.add(itemId);
+ }
+ return out;
+}
+function pfApplyItem(f,itemId){
+ f.itemId=PF_ITEMS[itemId]?itemId:null;
+ f.itemConsumed=false;f.itemRevealed=false;
+ return f;
+}
+function pfItemImageHTML(itemId,size=48){
+ const item=PF_ITEMS[itemId],src=itemArt[itemId];if(!item)return "";
+ return src?`<img src="${src}" alt="${item.name}" style="width:${size}px;height:${size}px;object-fit:contain;border-radius:7px;background:#0b1523">`:`<span style="width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;font-size:${Math.max(20,Math.round(size*.55))}px;border-radius:7px;background:#0b1523">${item.icon}</span>`;
+}
 
 function pfOpenManager(){
  pfLoadParties();
  const rows=pfSavedParties.map(p=>`<div style="padding:11px;margin:8px 0;border:1px solid #40536d;border-radius:9px;background:#0d1a2b">
   <div style="display:flex;justify-content:space-between;gap:8px"><b>${pfEscape(p.name||"이름 없는 파티")}</b><small>${p.members.length}/6명</small></div>
   <p style="margin:6px 0 9px;font-size:10px">${pfEscape(p.members.map(id=>DATA[id].name).join(" · "))}</p>
+  <p style="margin:0 0 9px;font-size:9px;color:#a9bfd8">도구 장착 ${Object.values(p.items||{}).filter(x=>PF_ITEMS[x]).length}/6</p>
   <div style="display:flex;gap:5px;flex-wrap:wrap">
    <button class="btn primary" data-pf-action="use" data-id="${p.id}" style="flex:1;padding:8px;font-size:10px">전투에 사용</button>
    <button class="btn" data-pf-action="edit" data-id="${p.id}" style="padding:8px;font-size:10px">수정</button>
@@ -6165,18 +6272,20 @@ function pfStartBuilder(p){
  v24DraftSix=p?p.members.slice():[];v24DraftClasses=p?{...(p.classes||{})}:{};
  pfDraftEVs=p?JSON.parse(JSON.stringify(p.evs||{})):{};
  pfDraftSkills=p?JSON.parse(JSON.stringify(p.skills||{})):{};
+ pfDraftItems=p?pfNormalizeItems(p.items||{},v24DraftSix,v24DraftClasses):{};
  pfEnsureDraftEVs();v24Lineup=[];v24CpuSix=[];pfChoosingSavedParty=false;v24RenderSixPicker();
 }
 function pfUseParty(p){
  v24DraftSix=p.members.slice();v24DraftClasses={...(p.classes||{})};
- pfDraftEVs=JSON.parse(JSON.stringify(p.evs||{}));pfDraftSkills=JSON.parse(JSON.stringify(p.skills||{}));pfEnsureDraftEVs();
+ pfDraftEVs=JSON.parse(JSON.stringify(p.evs||{}));pfDraftSkills=JSON.parse(JSON.stringify(p.skills||{}));
+ pfDraftItems=pfNormalizeItems(p.items||{},v24DraftSix,v24DraftClasses);pfEnsureDraftEVs();
  v24Lineup=[];pfChoosingSavedParty=true;
  if(window.onlineBattleActive){
   if(!v24DraftSix.every(id=>v24DraftClasses[id])){alert("이 파티의 6명 모두 클래스가 지정되어 있어야 온라인에서 사용할 수 있어.");pfChoosingSavedParty=false;return;}
   if(typeof window.onlineSubmitTeam!=="function"){alert("온라인 연결이 준비되지 않았어.");return;}
   window.onlineTeamSubmitted=true;
-  openSystemModal(`<h2>ONLINE PARTY · 파티 전송</h2><p>저장한 6인 팀, 클래스, 노력치, 장착 기술을 전송하고 있어.</p><p style="color:#8ee6c1;font-weight:800">상대방의 파티를 기다리는 중...</p>`);
-  window.onlineSubmitTeam(v24DraftSix.slice(),{...v24DraftClasses},{evs:pfDraftEVs,skills:pfDraftSkills}).then(()=>{if(window.onlineOpponentTeam)v24ShowReveal();}).catch(err=>{window.onlineTeamSubmitted=false;alert("파티 전송 실패: "+(err.message||err));pfOpenSavedPartyChooser();});
+  openSystemModal(`<h2>ONLINE PARTY · 파티 전송</h2><p>저장한 6인 팀, 클래스, 노력치, 장착 기술, 도구를 전송하고 있어.</p><p style="color:#8ee6c1;font-weight:800">상대방의 파티를 기다리는 중...</p>`);
+  window.onlineSubmitTeam(v24DraftSix.slice(),{...v24DraftClasses},{evs:pfDraftEVs,skills:pfDraftSkills,items:pfDraftItems}).then(()=>{if(window.onlineOpponentTeam)v24ShowReveal();}).catch(err=>{window.onlineTeamSubmitted=false;alert("파티 전송 실패: "+(err.message||err));pfOpenSavedPartyChooser();});
   return;
  }
  v24CpuSix=IDS.filter(id=>!v24DraftSix.includes(id));
@@ -6213,7 +6322,7 @@ function pfRenderSkillEditor(){
  function draw(){
   tabs.innerHTML="";v24DraftSix.forEach(id=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=DATA[id].name+(id===activeId?" ✓":"");b.style.cssText="font-size:10px;padding:7px 9px;"+(id===activeId?"border:2px solid #5cdeed;background:#23445a":"");b.onclick=()=>{activeId=id;draw();};tabs.appendChild(b);});
   const selected=pfDraftSkills[activeId],available=pfAvailableMoves(activeId);
-  list.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin:7px 0 10px"><b>${pfEscape(DATA[activeId].name)} · 기술 선택</b><b style="color:${selected.length===4?"#8ee6c1":"#f0d28a"}">${selected.length}/4</b></div><div style="display:grid;gap:6px">${available.map(m=>{const on=selected.includes(m.id);return `<button type="button" data-skill="${pfEscape(m.id)}" style="text-align:left;padding:10px;border-radius:9px;border:1px solid ${on?"#62d8d0":"#40536d"};background:${on?"#1d4650":"#0d1a2b"};color:#eef5ff"><div style="display:flex;justify-content:space-between;gap:8px"><b>${pfEscape(m.name)}</b><b>${on?"✓":"＋"}</b></div><small style="display:block;color:#a9bfd8;margin-top:4px">${m.type==="status"?"변화":""}${m.type!=="status"?`${m.type==="physical"?"물리":"특수"} · 위력 ${m.power} · 명중 ${m.accuracy}%`:""} · PP ${m.pp===null?"미정":m.pp} · 우선도 ${m.priority}</small><small style="display:block;color:#c2d1e4;margin-top:4px">${pfEscape(m.desc)}</small></button>`;}).join("")}</div>`;
+  list.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin:7px 0 10px"><b>${pfEscape(DATA[activeId].name)} · 기술 선택</b><b style="color:${selected.length===4?"#8ee6c1":"#f0d28a"}">${selected.length}/4</b></div><div style="display:grid;gap:6px">${available.map(m=>{const on=selected.includes(m.id);return `<button type="button" data-skill="${pfEscape(m.id)}" style="text-align:left;padding:10px;border-radius:9px;border:1px solid ${on?"#62d8d0":"#40536d"};background:${on?"#1d4650":"#0d1a2b"};color:#eef5ff"><div style="display:flex;justify-content:space-between;gap:8px"><b>${pfEscape(m.name)}</b><b>${on?"✓":"＋"}</b></div><small style="display:block;color:${pfClassSkillForMove(m)?"#f0cf86":"#a9bfd8"};margin-top:4px">${pfSkillOriginLabel(m)} · ${m.type==="status"?"변화":""}${m.type!=="status"?`${m.type==="physical"?"물리":"특수"} · 위력 ${m.power} · 명중 ${m.accuracy}%`:""} · PP ${m.pp===null?"미정":m.pp} · 우선도 ${m.priority}</small><small style="display:block;color:#c2d1e4;margin-top:4px">${pfEscape(m.desc)}</small></button>`;}).join("")}</div>`;
   list.querySelectorAll("[data-skill]").forEach(b=>b.onclick=()=>{const id=b.dataset.skill,arr=pfDraftSkills[activeId];if(arr.includes(id)){pfDraftSkills[activeId]=arr.filter(x=>x!==id);}else if(arr.length<4){arr.push(id);}else{alert("기술은 캐릭터마다 정확히 4개까지 장착할 수 있어.");}draw();});
  }
  draw();
@@ -6225,7 +6334,7 @@ function pfRenderEVEditor(){
  openSystemModal(`<h2>EFFORT VALUES · 노력치 설정</h2><p>캐릭터마다 총 66포인트(전체 합계). 각 스탯은 최대 32포인트이며, 노력치 1당 해당 능력치가 1 증가해.</p>
  <div id="pfEVTabs" style="display:flex;flex-wrap:wrap;gap:5px;margin:10px 0"></div><div id="pfEVEditor"></div>
  <label style="display:block;margin-top:12px;font-size:10px;color:#b9cce4">파티 이름<input id="pfPartyName" maxlength="32" value="${pfEscape(pfDraftPartyName)}" style="display:block;width:100%;margin-top:6px;padding:10px;border:1px solid #536985;border-radius:8px;background:#0b1523;color:white"></label>
- <button class="btn primary full" id="pfSaveParty" style="margin-top:12px">파티 저장</button><button class="btn full" id="pfBackClass" style="margin-top:7px">클래스 설정으로 돌아가기</button>`);
+ <button class="btn primary full" id="pfEVNext" style="margin-top:12px">능력치 설정 완료 · 도구 장착</button><button class="btn full" id="pfBackClass" style="margin-top:7px">클래스 설정으로 돌아가기</button>`);
  const tabs=$("pfEVTabs"),editor=$("pfEVEditor");
  function drawTabs(){
   tabs.innerHTML="";
@@ -6253,11 +6362,38 @@ function pfRenderEVEditor(){
  }
  drawTabs();drawEditor();
  $("pfBackClass").onclick=v24RenderClassPicker;
+ $("pfEVNext").onclick=()=>{
+  pfDraftPartyName=$("pfPartyName").value.trim()||"이름 없는 파티";
+  pfDraftItems=pfNormalizeItems(pfDraftItems,v24DraftSix,v24DraftClasses);
+  pfRenderItemEditor();
+ };
+}
+function pfRenderItemEditor(){
+ let activeId=v24DraftSix[0];
+ pfDraftItems=pfNormalizeItems(pfDraftItems,v24DraftSix,v24DraftClasses);
+ openSystemModal(`<h2>ITEM EQUIPMENT · 도구 장착</h2>
+  <p>각 캐릭터는 도구를 1개 장착할 수 있어. 같은 도구는 한 파티에서 한 캐릭터만 장착할 수 있어. 장착하지 않아도 돼.</p>
+  <div id="pfItemTabs" style="display:flex;flex-wrap:wrap;gap:5px;margin:10px 0"></div><div id="pfItemList"></div>
+  <button class="btn primary full" id="pfSaveParty" style="margin-top:12px">도구 장착 완료 · 파티 저장</button>
+  <button class="btn full" id="pfItemBack" style="margin-top:7px">능력치 설정으로 돌아가기</button>`);
+ const tabs=$("pfItemTabs"),list=$("pfItemList");
+ function draw(){
+  tabs.innerHTML="";
+  v24DraftSix.forEach(id=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=DATA[id].name+(id===activeId?" ✓":"");b.style.cssText="font-size:10px;padding:7px 9px;"+(id===activeId?"border:2px solid #5cdeed;background:#23445a":"");b.onclick=()=>{activeId=id;draw();};tabs.appendChild(b);});
+  const current=pfDraftItems[activeId]||"",cls=v24DraftClasses[activeId];
+  const choices=Object.values(PF_ITEMS).filter(item=>item.type!=="classBoost"||item.className===cls);
+  list.innerHTML=`<div style="padding:10px;margin-bottom:9px;border:1px solid #40536d;border-radius:9px;background:#0d1a2b"><b>${pfEscape(DATA[activeId].name)}</b><small style="display:block;color:#a9bfd8;margin-top:4px">현재 클래스 · ${pfEscape(cls||"미지정")} · 장착 도구 · ${current?pfEscape(PF_ITEMS[current].name):"없음"}</small></div>
+   <button type="button" data-item="" style="width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px;margin:5px 0;border-radius:9px;border:1px solid ${current===""?"#62d8d0":"#40536d"};background:${current===""?"#1d4650":"#0d1a2b"};color:white"><span style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:22px;background:#0b1523;border-radius:7px">—</span><span><b>도구 장착 안 함</b><small style="display:block;color:#a9bfd8;margin-top:4px">빈 장비 슬롯</small></span></button>
+   ${choices.map(item=>{const owner=v24DraftSix.find(id=>id!==activeId&&pfDraftItems[id]===item.id);const selected=current===item.id;return `<button type="button" data-item="${item.id}" ${owner?"disabled":""} style="width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px;margin:5px 0;border-radius:9px;border:1px solid ${selected?"#62d8d0":"#40536d"};background:${selected?"#1d4650":"#0d1a2b"};color:white;opacity:${owner?".45":"1"}">${pfItemImageHTML(item.id,48)}<span style="flex:1;min-width:0"><b>${pfEscape(item.name)}${selected?" ✓":""}</b><small style="display:block;color:#a9bfd8;margin-top:4px;line-height:1.5">${pfEscape(owner?DATA[owner].name+"이(가) 이미 장착 중":item.description)}</small></span></button>`;}).join("")}`;
+  list.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{const itemId=b.dataset.item;if(itemId&&v24DraftSix.some(id=>id!==activeId&&pfDraftItems[id]===itemId))return;if(itemId)pfDraftItems[activeId]=itemId;else delete pfDraftItems[activeId];draw();});
+ }
+ draw();
+ $("pfItemBack").onclick=pfRenderEVEditor;
  $("pfSaveParty").onclick=()=>{
-  const name=$("pfPartyName").value.trim()||"이름 없는 파티";
-  const data={id:pfEditingPartyId||"party_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),name,members:v24DraftSix.slice(),classes:{...v24DraftClasses},evs:JSON.parse(JSON.stringify(pfDraftEVs)),skills:JSON.parse(JSON.stringify(pfDraftSkills))};
+  pfDraftItems=pfNormalizeItems(pfDraftItems,v24DraftSix,v24DraftClasses);
+  const data={id:pfEditingPartyId||"party_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),name:pfDraftPartyName||"이름 없는 파티",members:v24DraftSix.slice(),classes:{...v24DraftClasses},evs:JSON.parse(JSON.stringify(pfDraftEVs)),skills:JSON.parse(JSON.stringify(pfDraftSkills)),items:{...pfDraftItems}};
   const i=pfSavedParties.findIndex(p=>p.id===data.id);if(i>=0)pfSavedParties[i]=data;else pfSavedParties.push(data);
-  if(pfStoreParties()){pfEditingPartyId=data.id;alert("파티가 저장됐어!");pfOpenManager();}
+  if(pfStoreParties()){pfEditingPartyId=data.id;alert("도구까지 포함해 파티가 저장됐어!");pfOpenManager();}
  };
 }
 function pfApplyEV(f,evValue){
@@ -6269,7 +6405,7 @@ const pfOriginalBeginBattle=v24BeginBattle;
 v24BeginBattle=function(){
  if(!pfChoosingSavedParty){pfOriginalBeginBattle();return;}
  const cpuLineup=v24CpuSix.slice(0,6).sort(()=>Math.random()-.5).slice(0,3);
- const makeTeam=(ids,classMap,isMine)=>ids.map(id=>{const f=makeFighter(id);f.className=classMap[id]||null;if(isMine){pfApplyEV(f,pfDraftEVs[id]);pfApplyLoadout(f,pfDraftSkills[id]);}return f;});
+ const makeTeam=(ids,classMap,isMine)=>ids.map(id=>{const f=makeFighter(id);f.className=classMap[id]||null;if(isMine){pfApplyEV(f,pfDraftEVs[id]);pfApplyLoadout(f,pfDraftSkills[id]);pfApplyItem(f,pfDraftItems[id]);}return f;});
  battle={mode:"team",player:{team:makeTeam(v24Lineup,v24DraftClasses,true),roster:v24DraftSix.slice(),activeIndex:0},cpu:{team:makeTeam(cpuLineup,v24CpuClasses,false),roster:v24CpuSix.slice(),activeIndex:0},turn:1,phase:"intro",logs:[],history:[],copiedKeys:new Set(),field:null,totalUltimateUses:0,partyEvasionTurns:{player:0,cpu:0}};
  ["player","cpu"].forEach(side=>battle[side].team.forEach(f=>{if(f.id==="merlin")f.hp=60;}));
  busy=true;selectedMove=null;clearFX();closeSystemModal();
@@ -6295,10 +6431,10 @@ v24RenderClassPicker=function(){
 function pfShowPartyDetails(p){
  const members=(p.members||[]).map((id,index)=>{
   const cls=(p.classes||{})[id]||"미설정",ev=pfNormalizeEV((p.evs||{})[id]||pfZeroEV()),skills=pfNormalizeSkillLoadout(id,(p.skills||{})[id]);
-  const moves=pfAvailableMoves(id).filter(m=>skills.includes(m.id));
-  return `<div style="padding:11px;margin:8px 0;border:1px solid #40536d;border-radius:9px;background:#0d1a2b"><div style="display:flex;justify-content:space-between;gap:8px"><b>${index+1}. ${pfEscape(DATA[id].name)}</b><b style="color:#8ee6c1">${pfEscape(cls)}</b></div><div style="margin-top:7px;font-size:10px;color:#b9cce4;line-height:1.7"><b>노력치</b> · ${PF_EV_KEYS.map(k=>`${PF_EV_LABELS[k]} ${ev[k]}`).join(" / ")}<br><b>장착 기술</b><br>${moves.length?moves.map((m,i)=>`${i+1}. ${pfEscape(m.name)} (${m.type==="status"?"변화":m.type==="physical"?"물리":"특수"}${m.power?" · 위력 "+m.power:""} · PP ${m.pp??"-"})`).join("<br>"):"기술 정보 없음"}</div></div>`;
+  const moves=pfAvailableMoves(id).filter(m=>skills.includes(m.id)),itemId=(p.items||{})[id],item=itemId&&PF_ITEMS[itemId];
+  return `<div style="padding:11px;margin:8px 0;border:1px solid #40536d;border-radius:9px;background:#0d1a2b"><div style="display:flex;justify-content:space-between;gap:8px"><b>${index+1}. ${pfEscape(DATA[id].name)}</b><b style="color:#8ee6c1">${pfEscape(cls)}</b></div><div style="margin-top:7px;font-size:10px;color:#b9cce4;line-height:1.7"><b>도구</b> · ${item?pfEscape(item.name):"없음"}<br><b>노력치</b> · ${PF_EV_KEYS.map(k=>`${PF_EV_LABELS[k]} ${ev[k]}`).join(" / ")}<br><b>장착 기술</b><br>${moves.length?moves.map((m,i)=>`${i+1}. ${pfEscape(m.name)} (${pfSkillOriginLabel(m)} · ${m.type==="status"?"변화":m.type==="physical"?"물리":"특수"}${m.power?" · 위력 "+m.power:""} · PP ${m.pp??"-"})`).join("<br>"):"기술 정보 없음"}</div></div>`;
  }).join("");
- openSystemModal(`<h2>PARTY PREVIEW · ${pfEscape(p.name||"저장 파티")}</h2><p>이 파티를 저장할 때 선택한 캐릭터와 클래스, 노력치, 장착 기술이야.</p>${members}<button class="btn primary full" id="pfPreviewClose">닫기</button>`);
+ openSystemModal(`<h2>PARTY PREVIEW · ${pfEscape(p.name||"저장 파티")}</h2><p>이 파티를 저장할 때 선택한 캐릭터와 클래스, 노력치, 장착 기술, 도구야.</p>${members}<button class="btn primary full" id="pfPreviewClose">닫기</button>`);
  $("pfPreviewClose").onclick=pfOpenSavedPartyChooser;
 }
 function pfBindPartyPress(el,p,onTap){
@@ -6427,7 +6563,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.37.0";
+const PF_BUILD_VERSION="v0.38.0";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -6562,9 +6698,9 @@ async function loadGitHubSharedAssets(){
    return [key,{...meta,url:url.href}];
   }).filter(([,meta])=>!!meta));
   if(typeof window.applyCloudPFAssets==="function"){
-   await window.applyCloudPFAssets({art:normalize("art"),vfx:normalize("vfx"),backgrounds:normalize("backgrounds")});
+   await window.applyCloudPFAssets({art:normalize("art"),vfx:normalize("vfx"),items:normalize("items"),backgrounds:normalize("backgrounds")});
   }
-  adminStatus("GitHub 이미지 동기화 완료 · 캐릭터 "+Object.keys(manifest.art||{}).length+"개 · 이펙트 "+Object.keys(manifest.vfx||{}).length+"개 · 배경 "+Object.keys(manifest.backgrounds||{}).length+"개");
+  adminStatus("GitHub 이미지 동기화 완료 · 캐릭터 "+Object.keys(manifest.art||{}).length+"개 · 이펙트 "+Object.keys(manifest.vfx||{}).length+"개 · 도구 "+Object.keys(manifest.items||{}).length+"개 · 배경 "+Object.keys(manifest.backgrounds||{}).length+"개");
  }catch(err){
   adminStatus("GitHub 이미지 목록을 불러오지 못했어: "+err.message+" · assets/shared-assets.json이 저장소에 있는지 확인해 줘.",true);
  }
@@ -6767,7 +6903,7 @@ el('onlineStartDraft').addEventListener('click',async()=>{
 window.onlineSubmitTeam=async(ids,classes,partyData={})=>{
  if(!currentRoomRef||!currentRole||!onlineUser)throw new Error('온라인 방 연결이 끊겼어.');
  if(!Array.isArray(ids)||ids.length!==6)throw new Error('캐릭터 6명을 모두 선택해야 해.');
- const team={ids,classes,evs:partyData.evs||{},skills:partyData.skills||{},submittedAt:Date.now()};
+ const team={ids,classes,evs:partyData.evs||{},skills:partyData.skills||{},items:partyData.items||{},submittedAt:Date.now()};
  const key=currentRole==='host'?'hostTeam':'guestTeam';
  const readyKey=currentRole==='host'?'hostReady':'guestReady';
  await set(ref(onlineDb,'roomIndex/'+currentRoomCode+'/'+key),team);
@@ -6844,7 +6980,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='PROJECT <span>FIGHTER</span>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='TURN BATTLE / v0.37.0';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='TURN BATTLE / v0.38.0';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
