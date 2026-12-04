@@ -334,7 +334,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.38.0 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.39.0 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -452,7 +452,9 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
   <div class="stats" id="profileStats"></div>
   <div class="sectionLabel hidden" id="profileCurrentLabel">CURRENT STATS · 현재 능력치</div>
   <div class="stats hidden" id="profileCurrentStats"></div>
-  <div class="sectionLabel">TRAIT / UNIQUE SYSTEM · 특성</div>
+  <div class="sectionLabel hidden" id="profileItemLabel">EQUIPPED ITEM · 장착 도구 효과</div>
+  <div class="profileResource hidden" id="profileItemInfo"></div>
+  <div class="sectionLabel" id="profileTraitLabel">TRAIT / UNIQUE SYSTEM · 특성</div>
   <div class="profileResource" id="profileResource"></div>
   <div class="sectionLabel">SKILL INFORMATION</div>
   <div id="profileMoves"></div>
@@ -464,7 +466,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.38.0 · ITEM SYSTEM</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.39.0 · ITEM SYSTEM</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -918,7 +920,7 @@ const CLASS_SHARED_MOVES={
  ]
 };
 
-/* v0.38.0 — PARTY EQUIPMENT */
+/* v0.39.0 — PARTY EQUIPMENT */
 const PF_ITEMS={
  guts_band:{id:"guts_band",name:"근성의 띠",type:"guts",description:"HP가 최대일 때 HP가 0이 되는 피해를 받으면 HP 1로 버틴다. 발동 후 소멸한다.",icon:"🎗️"},
  saber_piece:{id:"saber_piece",name:"세이버 피스",type:"classBoost",className:"세이버",multiplier:1.2,description:"세이버 클래스 기술의 위력이 1.2배가 된다.",icon:"🔷"},
@@ -2110,8 +2112,11 @@ function ppText(value){
  return value===null?"미정":value===Infinity?"∞":value;
 }
 
-function openProfile(id,runtimeFighter=null){
+function openProfile(id,runtimeFighter=null,viewOptions={}){
  const d=DATA[id];
+ const battleSide=viewOptions&&viewOptions.battleSide;
+ const enemyBattleView=battleSide==="cpu";
+ const ownBattleView=battleSide==="player";
 
  previousFocus=document.activeElement;
  profileOpen=true;
@@ -2122,6 +2127,7 @@ function openProfile(id,runtimeFighter=null){
  $("profileTitle").textContent=d.title;
  const eligibleClasses=CLASS_ELIGIBILITY[id]||[];
  const profileClassInfo=$("profileClassInfo");
+ profileClassInfo.classList.toggle("hidden",enemyBattleView);
  if(runtimeFighter){
   profileClassInfo.textContent="현재 클래스: "+(runtimeFighter.className||"미지정");
  }else{
@@ -2164,11 +2170,33 @@ function openProfile(id,runtimeFighter=null){
   currentGrid.classList.add("hidden");
   currentGrid.innerHTML="";
  }
+ if(enemyBattleView){
+  currentLabel.classList.add("hidden");
+  currentGrid.classList.add("hidden");
+  currentGrid.innerHTML="";
+ }
 
+ /* 전투 중에는 내 캐릭터의 장착 도구 효과만 공개한다.
+    상대 캐릭터 정보창에는 원래 능력치 외의 전투 정보가 표시되지 않는다. */
+ const itemLabel=$("profileItemLabel"),itemInfo=$("profileItemInfo");
+ const equippedItem=ownBattleView&&runtimeFighter&&PF_ITEMS[runtimeFighter.itemId]?
+  PF_ITEMS[runtimeFighter.itemId]:null;
+ itemLabel.classList.toggle("hidden",!equippedItem);
+ itemInfo.classList.toggle("hidden",!equippedItem);
+ if(equippedItem){
+  const itemImage=itemArt[equippedItem.id];
+  itemInfo.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><span style="width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:8px;background:#17283e;border:1px solid #40536d;overflow:hidden">${itemImage?`<img src="${itemImage}" alt="${pfEscape(equippedItem.name)}" style="width:100%;height:100%;object-fit:contain">`:`<span style="font-size:23px">${equippedItem.icon||"🎒"}</span>`}</span><span><b>${pfEscape(equippedItem.name)}</b><small style="display:block;margin-top:4px;color:${runtimeFighter.itemConsumed?"#f0b5b5":"#8ee6c1"}">${runtimeFighter.itemConsumed?"발동 완료 · 소멸":"장착 중"}</small></span></div><div style="margin-top:8px;line-height:1.6">${pfEscape(equippedItem.description)}</div>`;
+ }else itemInfo.innerHTML="";
+
+ const traitLabel=$("profileTraitLabel");
+ traitLabel.classList.toggle("hidden",enemyBattleView);
+ $("profileResource").classList.toggle("hidden",enemyBattleView);
  $("profileResource").textContent=d.trait?
   `특성 — ${d.trait}`:
   `${d.resource} — ${d.resourceDesc}`;
 
+ $("profileMoves").previousElementSibling.classList.toggle("hidden",enemyBattleView);
+ $("profileMoves").classList.toggle("hidden",enemyBattleView);
  $("profileMoves").innerHTML=d.moves.map((m,i)=>`
   <div class="profileMove" style="--c:${d.color}">
    <b>${i+1}. ${m.name}</b>
@@ -5428,7 +5456,7 @@ execute=async function(side,index,moveOverride,order){
     const f=active(side);
     if(!f)return;
     fired=true;
-    openProfile(f.id,f);
+    openProfile(f.id,f,{battleSide:side});
    },550);
   });
   ["pointerup","pointercancel","pointerleave"].forEach(type=>
@@ -6563,7 +6591,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.38.0";
+const PF_BUILD_VERSION="v0.39.0";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -6980,7 +7008,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='PROJECT <span>FIGHTER</span>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='TURN BATTLE / v0.38.0';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='TURN BATTLE / v0.39.0';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
