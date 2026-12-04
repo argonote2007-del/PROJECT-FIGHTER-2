@@ -1,5 +1,5 @@
 {
-  "version": 1796308436088,
+  "version": 1796375920893,
   "art": {
     "gilgamesh": {
       "path": "assets/shared/art/gilgamesh.png",
@@ -138,6 +138,36 @@
     "qinShiHuang__qinDomination": {
       "path": "assets/shared/vfx/qinShiHuang__qinDomination.jpg",
       "name": "시황제 · 더 도미네이션 비기닝"
+    }
+  },
+  "items": {
+    "saber_piece": {
+      "path": "assets/shared/items/saber_piece.webp",
+      "name": "세이버 피스 · 도구 일러스트"
+    },
+    "lancer_piece": {
+      "path": "assets/shared/items/lancer_piece.webp",
+      "name": "랜서 피스 · 도구 일러스트"
+    },
+    "archer_piece": {
+      "path": "assets/shared/items/archer_piece.webp",
+      "name": "아처 피스 · 도구 일러스트"
+    },
+    "rider_piece": {
+      "path": "assets/shared/items/rider_piece.webp",
+      "name": "라이더 피스 · 도구 일러스트"
+    },
+    "caster_piece": {
+      "path": "assets/shared/items/caster_piece.webp",
+      "name": "캐스터 피스 · 도구 일러스트"
+    },
+    "assassin_piece": {
+      "path": "assets/shared/items/assassin_piece.webp",
+      "name": "어새신 피스 · 도구 일러스트"
+    },
+    "berserker_piece": {
+      "path": "assets/shared/items/berserker_piece.webp",
+      "name": "버서커 피스 · 도구 일러스트"
     }
   },
   "backgrounds": {
