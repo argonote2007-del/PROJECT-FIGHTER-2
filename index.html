@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>FGO</title>
-<meta name="apple-mobile-web-app-title" content="FGO">
+<title>Fate Grand Operation</title>
+<meta name="apple-mobile-web-app-title" content="Fate Grand Operation">
 <link rel="apple-touch-icon" href="./icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -334,7 +334,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.39.0 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.40.0 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -466,7 +466,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.39.0 · ITEM SYSTEM</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.40.0 · MAIN MENU REDESIGN</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -920,7 +920,7 @@ const CLASS_SHARED_MOVES={
  ]
 };
 
-/* v0.39.0 — PARTY EQUIPMENT */
+/* v0.40.0 — PARTY EQUIPMENT */
 const PF_ITEMS={
  guts_band:{id:"guts_band",name:"근성의 띠",type:"guts",description:"HP가 최대일 때 HP가 0이 되는 피해를 받으면 HP 1로 버틴다. 발동 후 소멸한다.",icon:"🎗️"},
  saber_piece:{id:"saber_piece",name:"세이버 피스",type:"classBoost",className:"세이버",multiplier:1.2,description:"세이버 클래스 기술의 위력이 1.2배가 된다.",icon:"🔷"},
@@ -6591,7 +6591,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.39.0";
+const PF_BUILD_VERSION="v0.40.0";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -7007,8 +7007,8 @@ el('onlineLeave').addEventListener('click',async()=>{
  const root=$('selectScreen'); if(!root||$('pfMainMenuView'))return;
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
- const logo=document.createElement('div');logo.className='logo';logo.innerHTML='PROJECT <span>FIGHTER</span>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='TURN BATTLE / v0.39.0';
+ const logo=document.createElement('div');logo.className='logo';logo.innerHTML='FATE <span>GRAND</span><br><em>OPERATION</em>';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.40.0';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
@@ -7027,7 +7027,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  card('👥','파티 관리','파티 생성 및 편집',()=>show(parties));
  card('⚙️','관리자 설정','이미지와 게임 설정',()=>show(admin));
  home.appendChild(grid);
- const homeNote=document.createElement('p');homeNote.style.cssText='text-align:center;color:#8196af;font-size:10px;margin-top:18px';homeNote.textContent='PROJECT FIGHTER · TURN BATTLE';home.appendChild(homeNote);
+ const homeNote=document.createElement('p');homeNote.style.cssText='text-align:center;color:#8196af;font-size:10px;margin-top:18px';homeNote.textContent='A FATE-INSPIRED TACTICAL BATTLE EXPERIENCE';home.appendChild(homeNote);
  // Battle mode selection
  const bt=document.createElement('div');bt.className='pfNavTitle';bt.textContent='전투 방식 선택';
  const bs=document.createElement('div');bs.className='pfNavSub';bs.textContent='플레이할 전투 모드를 선택해 주세요.';
@@ -7079,4 +7079,175 @@ el('onlineLeave').addEventListener('click',async()=>{
  #pfMainMenuView{min-height:calc(100dvh - 55px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 }
 </style>
+
+<style id="pfMainMenuPremium">
+:root{
+ --fgo-gold:#d8b66d;
+ --fgo-gold-bright:#f1d99a;
+ --fgo-ink:#080d18;
+ --fgo-blue:#142238;
+}
+#selectScreen{
+ background:
+  radial-gradient(ellipse at 50% 8%,#27344a 0%,#101a2b 35%,#080d18 76%);
+}
+#pfMainMenuView{
+ position:relative;
+ isolation:isolate;
+ overflow:hidden;
+ padding:clamp(26px,7vh,66px) 18px 32px;
+}
+#pfMainMenuView:before{
+ content:"";
+ position:absolute;z-index:-1;pointer-events:none;
+ width:min(92vw,440px);aspect-ratio:1;border-radius:50%;
+ left:50%;top:50%;transform:translate(-50%,-50%);
+ border:1px solid #d8b66d20;
+ box-shadow:0 0 0 18px #d8b66d08,0 0 0 42px #d8b66d05,0 0 100px #c79e4a12;
+}
+#pfMainMenuView:after{
+ content:"";
+ position:absolute;z-index:-1;pointer-events:none;
+ width:170px;height:1px;left:50%;top:calc(50% - 118px);
+ transform:translateX(-50%);
+ background:linear-gradient(90deg,transparent,var(--fgo-gold),transparent);
+ opacity:.7;
+}
+#pfMainMenuView>.logo{
+ color:#f8f2e5;
+ text-align:center;
+ font-family:Georgia,"Times New Roman",serif;
+ font-size:clamp(30px,8vw,43px);
+ line-height:1.02;
+ font-weight:500;
+ letter-spacing:clamp(3px,1vw,6px);
+ text-shadow:0 3px 24px #000b;
+}
+#pfMainMenuView>.logo span{
+ color:var(--fgo-gold-bright);
+ font-weight:700;
+}
+#pfMainMenuView>.logo em{
+ display:inline-block;
+ margin-top:5px;
+ color:#f7f0df;
+ font-size:.78em;
+ font-style:normal;
+ letter-spacing:clamp(7px,2vw,11px);
+}
+#pfMainMenuView>.sub{
+ color:#bba879;
+ font-size:9px;
+ font-weight:700;
+ letter-spacing:2.5px;
+ margin:13px 0 0;
+}
+#pfMainMenuView>.pfMenuGrid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:11px;
+ width:100%;
+ margin:clamp(34px,7vh,62px) 0 20px;
+}
+#pfMainMenuView>.pfMenuGrid>.pfMenuCard{
+ position:relative;
+ min-height:142px;
+ width:100%;
+ overflow:hidden;
+ padding:18px 12px 15px;
+ border:1px solid #b99b5a55;
+ border-radius:13px;
+ background:
+  linear-gradient(145deg,#1b2b40f2,#0b1422f5 72%);
+ box-shadow:0 10px 26px #0005,inset 0 1px 0 #ffffff12;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:10px;
+ color:#f5f0e5;
+ text-align:center;
+ font-family:inherit;
+ font-size:15px;
+ font-weight:850;
+ letter-spacing:.8px;
+ transition:transform .16s ease,border-color .16s ease,background .16s ease;
+}
+#pfMainMenuView>.pfMenuGrid>.pfMenuCard:before{
+ content:"";
+ position:absolute;left:18%;right:18%;top:0;height:1px;
+ background:linear-gradient(90deg,transparent,#f1d99a99,transparent);
+}
+#pfMainMenuView>.pfMenuGrid>.pfMenuCard:after{
+ content:"";
+ position:absolute;inset:auto -35% -70% -35%;height:100%;
+ background:radial-gradient(ellipse,#d8b66d12,transparent 68%);
+ pointer-events:none;
+}
+#pfMainMenuView>.pfMenuGrid>.pfMenuCard:active{
+ transform:translateY(1px) scale(.985);
+ border-color:#f1d99a;
+ background:linear-gradient(145deg,#293a50,#111d2d);
+}
+#pfMainMenuView .pfMenuIcon{
+ width:44px;height:44px;
+ display:flex;align-items:center;justify-content:center;
+ border:1px solid #d8b66d70;
+ border-radius:50%;
+ background:radial-gradient(circle at 35% 25%,#d8b66d24,#0a1422 72%);
+ color:var(--fgo-gold-bright);
+ font-size:23px;
+ filter:drop-shadow(0 2px 8px #d8b66d22);
+}
+#pfMainMenuView .pfMenuCard small{
+ max-width:100%;
+ margin:0;
+ color:#aebbd0;
+ text-align:center;
+ font-size:9px;
+ line-height:1.45;
+ letter-spacing:.15px;
+}
+#pfMainMenuView>.pfMenuGrid>.pfMenuCard:nth-child(1){border-color:#d8b66d88}
+#pfMainMenuView>.pfMenuGrid>.pfMenuCard:nth-child(1) .pfMenuIcon{
+ background:radial-gradient(circle,#d8b66d38,#101a29 74%);
+}
+#pfMainMenuView>p{
+ color:#77869a!important;
+ font-size:8px!important;
+ letter-spacing:2px;
+ line-height:1.6;
+}
+#pfBattleModeView,#pfCharacterMenuView,#pfPartyMenuView,#pfAdminMenuView{
+ background:transparent;
+}
+.pfNavTitle{
+ color:#f3e7c8;
+ font-family:Georgia,"Times New Roman",serif;
+ letter-spacing:2px;
+}
+.pfNavSub{color:#9eabc0}
+.pfNavBack{
+ border:1px solid #b99b5a66!important;
+ border-radius:9px!important;
+ background:linear-gradient(135deg,#1b2a3e,#0c1523)!important;
+ color:#e8d6a7!important;
+}
+.pfModeCard{
+ border:1px solid #b99b5a66!important;
+ border-radius:12px!important;
+ background:linear-gradient(145deg,#1b2b40,#0b1422)!important;
+}
+.pfModeCard .pfMenuIcon{color:var(--fgo-gold-bright)}
+@media(max-height:650px){
+ #pfMainMenuView{padding-top:22px;padding-bottom:18px}
+ #pfMainMenuView>.pfMenuGrid{margin:22px 0 12px;gap:8px}
+ #pfMainMenuView>.pfMenuGrid>.pfMenuCard{min-height:116px;padding:12px 9px;gap:7px}
+ #pfMainMenuView .pfMenuIcon{width:36px;height:36px;font-size:20px}
+}
+@media(min-width:560px){
+ #pfMainMenuView>.pfMenuGrid{max-width:540px;margin-left:auto;margin-right:auto}
+}
+</style>
+
 </body>
