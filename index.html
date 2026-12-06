@@ -334,7 +334,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.40.0 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.41.0 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -466,7 +466,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.40.0 · MAIN MENU REDESIGN</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.41.0 · PARTY PROFILE & CLASS MATCHUP</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -920,7 +920,7 @@ const CLASS_SHARED_MOVES={
  ]
 };
 
-/* v0.40.0 — PARTY EQUIPMENT */
+/* v0.41.0 — PARTY EQUIPMENT */
 const PF_ITEMS={
  guts_band:{id:"guts_band",name:"근성의 띠",type:"guts",description:"HP가 최대일 때 HP가 0이 되는 피해를 받으면 HP 1로 버틴다. 발동 후 소멸한다.",icon:"🎗️"},
  saber_piece:{id:"saber_piece",name:"세이버 피스",type:"classBoost",className:"세이버",multiplier:1.2,description:"세이버 클래스 기술의 위력이 1.2배가 된다.",icon:"🔷"},
@@ -2595,7 +2595,7 @@ function infoHTML(f,isPlayer=false){
   <button type="button" class="classBadge" data-class-badge="1"
    aria-label="현재 클래스 ${f.className||"미지정"}. 눌러 클래스 상성표 보기"
    style="margin-top:4px;padding:3px 8px;border:1px solid #8ba3bf;border-radius:6px;background:#14243a;color:#e8f2ff;font-size:10px;font-weight:900">
-   CLASS · ${f.className||"미지정"}
+   CLASS · ${f.className||"미지정"} <span data-matchup-arrow aria-hidden="true" style="display:inline-block;margin-left:4px;font-size:14px;line-height:1;vertical-align:-1px"></span>
   </button>
 
   <div class="hpText">
@@ -2686,6 +2686,32 @@ function showGilgameshIntel(){
  const close=$("gilgameshIntelClose");if(close)close.onclick=closeSystemModal;
 }
 
+/* v0.41.0 — 전투 중 양측 클래스 상성 화살표 */
+function pfRefreshClassMatchupArrow(boxId,f,side){
+ const box=$(boxId);
+ const arrow=box&&box.querySelector("[data-matchup-arrow]");
+ if(!arrow)return;
+ const opponent=active(side==="player"?"cpu":"player");
+ arrow.textContent="";
+ arrow.style.color="";
+ arrow.title="";
+ if(!battle||!f||!opponent||!f.className||!opponent.className)return;
+ let favorable=false,unfavorable=false;
+ if(f.className==="버서커"||opponent.className==="버서커"){
+  // 버서커는 상대 클래스와 관계없이 양쪽 모두 상성상 유리한 것으로 표시한다.
+  favorable=true;
+ }else{
+  const mine=classMultiplier(f.className,opponent.className);
+  const theirs=classMultiplier(opponent.className,f.className);
+  if(mine>1)favorable=true;
+  else if(mine<1)unfavorable=true;
+  else if(theirs>1)unfavorable=true;
+  else if(theirs<1)favorable=true;
+ }
+ if(favorable){arrow.textContent="↑";arrow.style.color="#45e58b";arrow.title="클래스 상성 유리";}
+ else if(unfavorable){arrow.textContent="↓";arrow.style.color="#ff596b";arrow.title="클래스 상성 불리";}
+}
+
 function renderBattle(){
  if(!battle)return;
 
@@ -2697,6 +2723,8 @@ function renderBattle(){
 
  updateInfo("playerInfo",p);
  updateInfo("enemyInfo",e);
+ pfRefreshClassMatchupArrow("playerInfo",p,"player");
+ pfRefreshClassMatchupArrow("enemyInfo",e,"cpu");
  const enemyArea=document.querySelector(".enemyArea");
  if(enemyArea)enemyArea.classList.toggle("nahatObscured",!!(e&&e.id==="nahat"&&Number(e.nahatObscureTurns)>0));
 
@@ -5652,7 +5680,7 @@ function v24RenderSixCategoryFighters(categoryId){
    <button class="btn" id="v24SixBackCategories" type="button">← 대분류</button>
    <strong style="color:${c.color}">${c.name}</strong>
   </div>
-  <p>캐릭터를 눌러 선택하거나 해제해. 선택한 캐릭터: <strong>${v24DraftSix.length}/6</strong></p>
+  <p>짧게 누르면 선택·해제, 길게 누르면 캐릭터 정보를 확인할 수 있어. 선택한 캐릭터: <strong>${v24DraftSix.length}/6</strong></p>
   <div class="v24TeamGrid" id="v24SixGrid"></div>
   <button class="btn primary full" id="v24SixNext" ${v24DraftSix.length===6?'':'disabled'} style="margin-top:12px">6명 선택 완료 · 상대 팀 공개</button>`;
  openSystemModal(html);
@@ -6591,7 +6619,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.40.0";
+const PF_BUILD_VERSION="v0.41.0";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -7008,7 +7036,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='FATE <span>GRAND</span><br><em>OPERATION</em>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.40.0';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.41.0';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
