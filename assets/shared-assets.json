@@ -1,5 +1,5 @@
 {
-  "version": 1796569141780,
+  "version": 1796597842123,
   "art": {
     "gilgamesh": {
       "path": "assets/shared/art/gilgamesh.png",
@@ -203,6 +203,13 @@
       "name": "IMG_1677.jpeg",
       "fieldIds": [
         "sanctuary"
+      ]
+    },
+    "bulk_mxcfys21_0_l1bzz": {
+      "path": "assets/shared/backgrounds/bulk_mxcfys21_0_l1bzz.jpg",
+      "name": "IMG_1822.jpeg",
+      "fieldIds": [
+        "unlimitedBladeWorks"
       ]
     }
   }
