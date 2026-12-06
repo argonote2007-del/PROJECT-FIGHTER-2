@@ -1,5 +1,5 @@
 {
-  "version": 1796375920893,
+  "version": 1796569141780,
   "art": {
     "gilgamesh": {
       "path": "assets/shared/art/gilgamesh.png",
@@ -28,6 +28,10 @@
     "karna": {
       "path": "assets/shared/art/karna.png",
       "name": "카르나 · 일반 일러스트"
+    },
+    "emiya": {
+      "path": "assets/shared/art/emiya.png",
+      "name": "에미야 · 일반 일러스트"
     },
     "asta": {
       "path": "assets/shared/art/asta.png",
@@ -122,6 +126,14 @@
     "karna__karnaVasaviShakti": {
       "path": "assets/shared/vfx/karna__karnaVasaviShakti.jpg",
       "name": "카르나 · 일륜이여 죽음에 복종하라-비사비 샤크티"
+    },
+    "emiya__emiyaRhoAias": {
+      "path": "assets/shared/vfx/emiya__emiyaRhoAias.jpg",
+      "name": "에미야 · 치천을 뒤덮는 7개의 원한-로 아이아스"
+    },
+    "emiya__emiyaUnlimitedBladeWorks": {
+      "path": "assets/shared/vfx/emiya__emiyaUnlimitedBladeWorks.jpg",
+      "name": "에미야 · 무한의 검제-언리미티드 블레이드 워크스"
     },
     "siegfried__siegfriedNibelungen": {
       "path": "assets/shared/vfx/siegfried__siegfriedNibelungen.png",
