@@ -334,7 +334,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.41.0 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.42.0 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -466,7 +466,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.41.0 · PARTY PROFILE & CLASS MATCHUP</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.42.0 · EMIYA & UNLIMITED BLADE WORKS</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -553,7 +553,7 @@ fate:{
   subtitle:"페이트",
   icon:"♛",
   color:"#f5cb62",
-  characters:["gilgamesh","enkidu","richard","merlin","morgan","altria","siegfried","qinShiHuang","cuChulainn","karna"]
+  characters:["gilgamesh","enkidu","richard","merlin","morgan","altria","siegfried","qinShiHuang","cuChulainn","karna","emiya"]
  },
  mh:{
   name:"MONSTER HUNTER",subtitle:"몬스터 헌터",icon:"✦",color:"#d78b62",
@@ -690,6 +690,20 @@ const DATA={
    M("karnaMahabharata","마하바라타",60,7,100,1,"physical","우선도 +1의 물리 공격."),
    M("karnaBrahmastraKundala","브라흐마스트라-쿤달라",80,8,90,0,"physical","자신이 마력방출(불꽃) 상태일 때 위력이 50 증가한다.",1,{effect:"karnaBrahmastra"}),
    M("karnaVasaviShakti","일륜이여 죽음에 복종하라-비사비 샤크티",200,1,100,0,"physical","사용 후 황금의 갑옷 특성이 사라지고 자신의 방어와 특방이 각각 절반이 된다.",1,{effect:"karnaVasaviShakti",ultimate:true})
+  ]
+ },
+
+ emiya:{
+  name:"에미야",title:"수호자",color:"#d9d9e5",
+  trait:"회로접속 — 파티 구성 단계에서는 다른 캐릭터와 동일하게 도구를 1개만 장착한다. 전투 중에는 투영으로 추가 도구를 복수 소지할 수 있으며, 현재 전투 중인 상대 캐릭터의 도구를 확인할 수 있다.",
+  stats:{hp:160,atk:135,def:95,tec:80,res:90,spd:110},
+  resource:"회로접속",max:0,
+  resourceDesc:"전투 중 도구를 투영해 추가 장착할 수 있다. 현재 전투 중인 상대 캐릭터의 도구를 확인할 수 있다.",
+  moves:[
+   M("emiyaProjection","투영마술",0,10,100,1,"status","자신의 파티 캐릭터가 소지한 도구 또는 현재 전투 중인 상대 캐릭터의 도구 하나를 복사해 자신에게 추가 장착한다.",1,{effect:"emiyaProject"}),
+   M("emiyaCaladbolg","거짓 나선검-칼라드볼그",85,8,100,0,"physical","자신의 도구 하나를 파괴하면 이 기술의 위력이 1.5배가 된다. 도구 파괴는 선택 사항이다.",1,{effect:"emiyaKaladbolg"}),
+   M("emiyaRhoAias","치천을 뒤덮는 7개의 원한-로 아이아스",0,7,100,7,"status","자신의 최대 HP 절반만큼 쉴드를 얻는다. 쉴드는 중첩될 수 있다.",1,{effect:"emiyaAias"}),
+   M("emiyaUnlimitedBladeWorks","무한의 검제-언리미티드 블레이드 워크스",0,1,100,1,"status","5턴 동안 무한의 검제 필드를 전개한다. 필드 위에 있는 에미야는 매 턴 시작 시 자신의 파티 또는 현재 상대 캐릭터가 소지한 도구 하나를 선택해 복사하고 추가 장착할 수 있다.",1,{effect:"field:unlimitedBladeWorks"})
   ]
  },
 
@@ -859,6 +873,7 @@ const CLASS_NAMES=["세이버","아처","랜서","라이더","캐스터","어새
 const CLASS_EN={"세이버":"Saber","아처":"Archer","랜서":"Lancer","라이더":"Rider","캐스터":"Caster","어새신":"Assassin","버서커":"Berserker","쉴더":"Shielder","룰러":"Ruler","어벤져":"Avenger","문캔서":"Moon Cancer","얼터에고":"Alter Ego","프리텐더":"Pretender","포리너":"Foreigner"};
 const CLASS_ELIGIBILITY={
  gilgamesh:["세이버","아처","랜서","어새신","라이더","캐스터","버서커","룰러","얼터에고"],
+ emiya:["아처"],
  karna:["랜서","아처","라이더"],
  asta:["세이버","어벤져"],
  magnaSwing:["어벤져","캐스터"],
@@ -920,7 +935,7 @@ const CLASS_SHARED_MOVES={
  ]
 };
 
-/* v0.41.0 — PARTY EQUIPMENT */
+/* v0.42.0 — PARTY EQUIPMENT */
 const PF_ITEMS={
  guts_band:{id:"guts_band",name:"근성의 띠",type:"guts",description:"HP가 최대일 때 HP가 0이 되는 피해를 받으면 HP 1로 버틴다. 발동 후 소멸한다.",icon:"🎗️"},
  saber_piece:{id:"saber_piece",name:"세이버 피스",type:"classBoost",className:"세이버",multiplier:1.2,description:"세이버 클래스 기술의 위력이 1.2배가 된다.",icon:"🔷"},
@@ -1008,6 +1023,11 @@ const FIELD_DATA={
   id:"sanctuary",
   name:"성역",
   duration:5
+ },
+ unlimitedBladeWorks:{
+  id:"unlimitedBladeWorks",
+  name:"무한의 검제",
+  duration:5
  }
 };
 
@@ -1033,6 +1053,100 @@ function active(side){
  if(!battle||!battle[side])return null;
  const f=battle[side].team[battle[side].activeIndex];
  return f;
+}
+
+/* EMIYA — multi-item runtime support. Party setup still stores one initial item. */
+function pfGetItemSlots(f){
+ if(!f)return[];
+ const out=[];
+ if(f.itemId&&PF_ITEMS[f.itemId])out.push({id:f.itemId,key:"primary",consumed:!!f.itemConsumed,revealed:!!f.itemRevealed,destroyed:!!f.itemDestroyed,source:"초기 장착"});
+ if(!Array.isArray(f.extraItems))f.extraItems=[];
+ f.extraItems.forEach((slot,index)=>{
+  if(slot&&PF_ITEMS[slot.id])out.push({id:slot.id,key:"extra:"+index,consumed:!!slot.consumed,revealed:!!slot.revealed,destroyed:!!slot.destroyed,source:slot.source||"투영"});
+ });
+ return out;
+}
+function pfGetActiveItemSlots(f){return pfGetItemSlots(f).filter(slot=>!slot.consumed);}
+function pfConsumeItemSlot(f,key,destroyed=false){
+ if(!f)return false;
+ if(key==="primary"&&f.itemId&&PF_ITEMS[f.itemId]){f.itemConsumed=true;f.itemRevealed=true;if(destroyed)f.itemDestroyed=true;return true;}
+ const index=Number(String(key||"").replace("extra:",""));
+ if(String(key||"").startsWith("extra:")&&f.extraItems&&f.extraItems[index]){f.extraItems[index].consumed=true;f.extraItems[index].revealed=true;if(destroyed)f.extraItems[index].destroyed=true;return true;}
+ return false;
+}
+function pfRevealItemSlot(f,key){
+ if(!f)return;
+ if(key==="primary")f.itemRevealed=true;
+ else if(String(key||"").startsWith("extra:")){const i=Number(String(key).slice(6));if(f.extraItems&&f.extraItems[i])f.extraItems[i].revealed=true;}
+}
+function pfAddCopiedItem(f,itemId,sourceLabel="투영"){
+ if(!f||f.id!=="emiya"||!PF_ITEMS[itemId])return false;
+ if(!Array.isArray(f.extraItems))f.extraItems=[];
+ f.extraItems.push({id:itemId,consumed:false,revealed:true,source:sourceLabel,copied:true});
+ log("에미야가 "+PF_ITEMS[itemId].name+"을(를) 투영해 추가 장착했다.");
+ announce("투영 완료 — "+PF_ITEMS[itemId].name+"!");
+ renderBattle();
+ return true;
+}
+function pfSideOfFighter(f){
+ if(!battle||!f)return null;
+ if(battle.player&&battle.player.team.includes(f))return "player";
+ if(battle.cpu&&battle.cpu.team.includes(f))return "cpu";
+ return null;
+}
+function pfGetProjectionOptions(side){
+ if(!battle||!battle[side])return[];
+ const other=side==="player"?"cpu":"player",out=[];
+ const ownTeam=battle[side].team||[];
+ ownTeam.forEach(member=>pfGetActiveItemSlots(member).forEach(slot=>{
+  const item=PF_ITEMS[slot.id];
+  out.push({itemId:slot.id,label:member.name+" · "+item.name,sourceName:member.name,sourceKey:slot.key});
+ }));
+ const opponent=active(other);
+ if(opponent)pfGetActiveItemSlots(opponent).forEach(slot=>{
+  const item=PF_ITEMS[slot.id];
+  out.push({itemId:slot.id,label:"상대 "+opponent.name+" · "+item.name,sourceName:"상대 "+opponent.name,sourceKey:slot.key});
+ });
+ return out;
+}
+function pfOpenProjectionPicker(title,options,onChoose,onSkip){
+ const html=`<h2>${pfEscape(title)}</h2><p>복사할 도구를 선택해. 선택한 도구는 에미야에게 추가 장착돼.</p><div id="emiyaProjectionChoices" style="display:grid;gap:7px;max-height:48vh;overflow:auto"></div><button class="btn full" id="emiyaProjectionSkip" style="margin-top:9px">이번에는 건너뛰기</button>`;
+ openSystemModal(html);
+ const root=$("emiyaProjectionChoices");
+ options.forEach((option,index)=>{
+  const item=PF_ITEMS[option.itemId];
+  const button=document.createElement("button");button.type="button";button.className="copyChoice";
+  button.innerHTML=`<span style="display:flex;align-items:center;gap:10px;text-align:left">${pfItemImageHTML(option.itemId,42)}<span><b>${pfEscape(option.label)}</b><small style="display:block;margin-top:4px;color:#b9cce4">${pfEscape(item.description)}</small></span></span>`;
+  button.onclick=()=>{closeSystemModal();onChoose(option);};root.appendChild(button);
+ });
+ $("emiyaProjectionSkip").onclick=()=>{closeSystemModal();if(onSkip)onSkip();};
+}
+function pfShowEmiyaProjectionPicker(index){
+ const options=pfGetProjectionOptions("player"),f=active("player"),move=movesOf(f)[index];
+ if(!options.length){announce("복사할 수 있는 도구가 없습니다.");return;}
+ pfOpenProjectionPicker("투영마술 — 도구 선택",options,option=>{
+  playTurn(index,{...move,projectedItemId:option.itemId,projectedFrom:option.label});
+ });
+}
+function pfShowKaladbolgPicker(index){
+ const f=active("player"),move=movesOf(f)[index],slots=pfGetActiveItemSlots(f);
+ if(!slots.length){playTurn(index);return;}
+ const html=`<h2>칼라드볼그 · 도구 파괴</h2><p>도구 하나를 파괴하면 칼라드볼그의 위력이 1.5배가 돼. 파괴하지 않고 사용할 수도 있어.</p><div id="emiyaDestroyChoices" style="display:grid;gap:7px;max-height:42vh;overflow:auto"></div><button class="btn primary full" id="emiyaNoDestroy" style="margin-top:8px">도구를 파괴하지 않고 사용</button><button class="btn full" id="emiyaDestroyCancel" style="margin-top:6px">취소</button>`;
+ openSystemModal(html);const root=$("emiyaDestroyChoices");
+ slots.forEach(slot=>{const item=PF_ITEMS[slot.id],b=document.createElement("button");b.type="button";b.className="copyChoice";b.innerHTML=`<span style="display:flex;align-items:center;gap:10px;text-align:left">${pfItemImageHTML(slot.id,42)}<span><b>${pfEscape(item.name)} 파괴</b><small style="display:block;color:#b9cce4;margin-top:4px">${pfEscape(item.description)}</small></span></span>`;b.onclick=()=>{closeSystemModal();playTurn(index,{...move,destroyItemSlotKey:slot.key});};root.appendChild(b);});
+ $("emiyaNoDestroy").onclick=()=>{closeSystemModal();playTurn(index);};
+ $("emiyaDestroyCancel").onclick=()=>{closeSystemModal();selectedMove=null;renderMoves();};
+}
+async function pfFieldProjectionAtTurnStart(side){
+ if(!battle||!battle.field||battle.field.id!=="unlimitedBladeWorks")return;
+ const actor=active(side);if(!actor||actor.id!=="emiya"||actor.hp<=0)return;
+ const options=pfGetProjectionOptions(side);
+ if(!options.length){log("무한의 검제: 복사할 수 있는 도구가 없다.");return;}
+ if(side==="player"){
+  await new Promise(resolve=>pfOpenProjectionPicker("무한의 검제 — 턴 시작 투영",options,option=>{pfAddCopiedItem(actor,option.itemId,option.label);resolve();},resolve));
+ }else{
+  const option=options[rand(options.length)];pfAddCopiedItem(actor,option.itemId,option.label);
+ }
 }
 
 function movesOf(f){
@@ -1229,7 +1343,8 @@ function setField(fieldId,ownerSide=null){
   name:def.name,
   duration:def.duration,
   accuracyMultiplier:def.accuracyMultiplier||1,
-  ownerSide:ownerSide||null
+  ownerSide:ownerSide||null,
+  fresh:fieldId==="unlimitedBladeWorks"
  };
 
  log("필드가 "+def.name+"으로 변경되었다!");
@@ -1269,6 +1384,7 @@ function makeFighter(id){
   guard:false,
   perfectGuard:false,
   shield:0,
+  extraItems:[],
   defenseCooldown:0,
   lastMove:null,
   lastShield:false,
@@ -1357,6 +1473,8 @@ function canUse(f,i){
 
 
  if(m.effect==="copy"&&availableCopyOptions().length===0)
+  return false;
+ if(m.effect==="emiyaProject"&&pfGetProjectionOptions(pfSideOfFighter(f)||"player").length===0)
   return false;
 
  return true;
@@ -1589,7 +1707,8 @@ const BG_PRESETS=[
  {id:"ruins",name:"고대 유적"},
  {id:"forest",name:"신비로운 숲"},
  {id:"night",name:"달빛의 성역"},
- {id:"garden",name:"아발론 정원"}
+ {id:"garden",name:"아발론 정원"},
+ {id:"unlimitedBladeWorks",name:"무한의 검제"}
 ];
 
 const bgPresetURLs={};
@@ -1603,7 +1722,8 @@ function bgPresetSVG(id){
   ruins:`<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#172b4b"/><stop offset="1" stop-color="#b17a62"/></linearGradient><linearGradient id="ground" x2="0" y2="1"><stop stop-color="#56616a"/><stop offset="1" stop-color="#151d2a"/></linearGradient></defs><rect width="1200" height="700" fill="url(#sky)"/><circle cx="900" cy="150" r="72" fill="#f2d4a1" opacity=".75"/><path d="M0 430L170 260 290 410 470 220 650 430 820 280 1020 430 1200 260V700H0Z" fill="#27364a"/><path d="M0 500L120 380 230 500 360 330 500 500 680 350 830 510 1000 360 1200 500V700H0Z" fill="url(#ground)"/><g fill="#101a29" opacity=".9"><path d="M130 700V330H210V700M110 330L170 250 230 330Z"/><path d="M920 700V300H1010V700M900 300L965 205 1030 300Z"/><path d="M470 700V420H540V700M450 420L505 345 560 420Z"/></g><path d="M0 610Q300 560 600 620T1200 600V700H0Z" fill="#0b1421"/>`,
   forest:`<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#102d35"/><stop offset="1" stop-color="#6c9b72"/></linearGradient></defs><rect width="1200" height="700" fill="url(#sky)"/><circle cx="600" cy="210" r="120" fill="#d9e9ad" opacity=".5"/><path d="M0 520Q250 360 500 510T1000 470T1200 500V700H0Z" fill="#315b4b"/><g fill="#102b2a"><path d="M70 700L120 160 180 700Z"/><path d="M180 700L250 90 320 700Z"/><path d="M880 700L950 100 1020 700Z"/><path d="M1030 700L1100 180 1170 700Z"/></g><g fill="#39785b"><circle cx="120" cy="180" r="120"/><circle cx="260" cy="120" r="145"/><circle cx="960" cy="130" r="150"/><circle cx="1100" cy="220" r="125"/></g><path d="M0 610Q350 540 700 620T1200 600V700H0Z" fill="#132c29"/>`,
   night:`<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#080f2e"/><stop offset="1" stop-color="#384b75"/></linearGradient></defs><rect width="1200" height="700" fill="url(#sky)"/><circle cx="850" cy="155" r="82" fill="#e5e9ff"/><circle cx="885" cy="125" r="75" fill="#182447"/><g fill="#fff" opacity=".75"><circle cx="120" cy="120" r="3"/><circle cx="320" cy="210" r="3"/><circle cx="510" cy="90" r="2"/><circle cx="1080" cy="280" r="3"/><circle cx="700" cy="300" r="2"/></g><path d="M0 470L180 300 360 470 540 270 740 470 930 310 1200 470V700H0Z" fill="#1a2948"/><path d="M0 560Q260 490 520 570T1050 550T1200 570V700H0Z" fill="#0c1830"/><path d="M520 700V490H680V700" fill="#111e3a"/><path d="M490 490L600 360 710 490Z" fill="#182747"/>`,
-  garden:`<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#b8d8d2"/><stop offset=".55" stop-color="#6fba9d"/><stop offset="1" stop-color="#315d57"/></linearGradient></defs><rect width="1200" height="700" fill="url(#sky)"/><circle cx="600" cy="170" r="105" fill="#fff2bd" opacity=".8"/><path d="M0 430Q250 300 470 440T900 410T1200 430V700H0Z" fill="#438b69"/><path d="M0 520Q300 430 600 530T1200 500V700H0Z" fill="#245b4d"/><g fill="#d6f0c4" opacity=".8"><circle cx="180" cy="470" r="18"/><circle cx="260" cy="530" r="13"/><circle cx="930" cy="480" r="20"/><circle cx="1040" cy="550" r="14"/><circle cx="570" cy="570" r="12"/></g><g fill="#315c49"><path d="M110 500V270H145V500Z"/><circle cx="128" cy="250" r="95"/><path d="M1020 520V260H1055V520Z"/><circle cx="1038" cy="245" r="110"/></g><path d="M0 630Q300 580 600 630T1200 620V700H0Z" fill="#173f37"/>`
+  garden:`<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#b8d8d2"/><stop offset=".55" stop-color="#6fba9d"/><stop offset="1" stop-color="#315d57"/></linearGradient></defs><rect width="1200" height="700" fill="url(#sky)"/><circle cx="600" cy="170" r="105" fill="#fff2bd" opacity=".8"/><path d="M0 430Q250 300 470 440T900 410T1200 430V700H0Z" fill="#438b69"/><path d="M0 520Q300 430 600 530T1200 500V700H0Z" fill="#245b4d"/><g fill="#d6f0c4" opacity=".8"><circle cx="180" cy="470" r="18"/><circle cx="260" cy="530" r="13"/><circle cx="930" cy="480" r="20"/><circle cx="1040" cy="550" r="14"/><circle cx="570" cy="570" r="12"/></g><g fill="#315c49"><path d="M110 500V270H145V500Z"/><circle cx="128" cy="250" r="95"/><path d="M1020 520V260H1055V520Z"/><circle cx="1038" cy="245" r="110"/></g><path d="M0 630Q300 580 600 630T1200 620V700H0Z" fill="#173f37"/>`,
+  unlimitedBladeWorks:`<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#d78b4a"/><stop offset=".48" stop-color="#6b3540"/><stop offset="1" stop-color="#161b2c"/></linearGradient><linearGradient id="ground" x2="0" y2="1"><stop stop-color="#7a4a3e"/><stop offset="1" stop-color="#151a27"/></linearGradient></defs><rect width="1200" height="700" fill="url(#sky)"/><circle cx="600" cy="190" r="145" fill="#f2bd78" opacity=".22"/><path d="M0 440Q280 390 600 450T1200 430V700H0Z" fill="#40313a"/><path d="M0 560Q320 500 650 570T1200 540V700H0Z" fill="url(#ground)"/><g stroke="#d5d3d0" stroke-width="8" opacity=".9"><path d="M120 610L210 140M250 650L360 240M440 650L470 80M700 650L760 170M920 650L1010 100M1080 650L1130 260"/><path d="M190 300L280 330M335 370L425 400M445 230L535 260M735 320L825 350M985 250L1075 280"/></g><g fill="#e9d9c6" opacity=".8"><path d="M195 115L225 140 205 155Z"/><path d="M345 215L375 240 355 255Z"/><path d="M455 55L485 80 465 95Z"/><path d="M745 145L775 170 755 185Z"/><path d="M995 75L1025 100 1005 115Z"/><path d="M1115 235L1145 260 1125 275Z"/></g><path d="M0 640Q300 600 600 650T1200 630V700H0Z" fill="#111722"/>`
  };
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700">${scenes[id]||scenes.ruins}</svg>`;
  return "data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg);
@@ -1682,15 +1802,15 @@ function renderBackgroundSettings(){
  fields.innerHTML="";
  Object.keys(FIELD_DATA).forEach(fieldId=>{
   const def=FIELD_DATA[fieldId];
-  if(!bgFieldSelections[fieldId])bgFieldSelections[fieldId]="preset:"+(fieldId==="garden"?"garden":"ruins");
+  if(!bgFieldSelections[fieldId])bgFieldSelections[fieldId]="preset:"+(fieldId==="garden"?"garden":fieldId==="unlimitedBladeWorks"?"unlimitedBladeWorks":"ruins");
   const label=document.createElement("label");
   label.className="backgroundSelectBox";
-  label.textContent=(fieldId==="garden"?"멀린 · 가든 오브 아발론":fieldId==="sanctuary"?"유노 · 공상의 별낙원":def.name)+" 전용 배경";
+  label.textContent=(fieldId==="garden"?"멀린 · 가든 오브 아발론":fieldId==="sanctuary"?"유노 · 공상의 별낙원":fieldId==="unlimitedBladeWorks"?"에미야 · 무한의 검제":def.name)+" 전용 배경";
   const select=document.createElement("select");
   select.dataset.fieldId=fieldId;
   select.innerHTML=bgOptionsHTML(bgFieldSelections[fieldId]);
   if(![...select.options].some(o=>o.value===bgFieldSelections[fieldId]))
-   bgFieldSelections[fieldId]="preset:"+(fieldId==="garden"?"garden":"ruins");
+   bgFieldSelections[fieldId]="preset:"+(fieldId==="garden"?"garden":fieldId==="unlimitedBladeWorks"?"unlimitedBladeWorks":"ruins");
   select.value=bgFieldSelections[fieldId];
   select.onchange=async()=>{
    bgFieldSelections[fieldId]=select.value;
@@ -1741,7 +1861,7 @@ async function deleteBackgroundImage(id){
  if(bgBaseSelection===key)bgBaseSelection="preset:ruins";
  Object.keys(bgFieldSelections).forEach(fieldId=>{
   if(bgFieldSelections[fieldId]===key)
-   bgFieldSelections[fieldId]="preset:"+(fieldId==="garden"?"garden":"ruins");
+   bgFieldSelections[fieldId]="preset:"+(fieldId==="garden"?"garden":fieldId==="unlimitedBladeWorks"?"unlimitedBladeWorks":"ruins");
  });
  try{
   if(!window.pfAssetAdmin)throw Error("배경 이미지 삭제는 GitHub 저장소에서 관리합니다.");
@@ -1774,7 +1894,7 @@ async function restoreBackgrounds(){
   for(const fieldId of Object.keys(FIELD_DATA)){
    const value=await dbRead("bg:setting:field:"+fieldId);
    bgFieldSelections[fieldId]=typeof value==="string"?value:
-    "preset:"+(fieldId==="garden"?"garden":"ruins");
+    "preset:"+(fieldId==="garden"?"garden":fieldId==="unlimitedBladeWorks"?"unlimitedBladeWorks":"ruins");
   }
   renderBackgroundSettings();
   applyArenaBackground();
@@ -1862,7 +1982,7 @@ function portrait(id,transformed=false){
  const src=form?(transformFormArt[id+":"+form]||transformArt[id]||art[id]):(transformed?(transformArt[id]||art[id]):art[id]);
  return `<div class="portrait" style="--portraitColor:${d.color}">${
   src?`<img src="${src}" alt="${d.name}${transformed?" · 변신":""}" draggable="false">`:
-  `<div class="fallback">${id==="gilgamesh"?"王":id==="enkidu"?"鎖":id==="richard"?"♛":id==="merlin"?"✦":d.name[0]}</div>`
+  `<div class="fallback">${id==="gilgamesh"?"王":id==="enkidu"?"鎖":id==="richard"?"♛":id==="merlin"?"✦":id==="emiya"?"弓":d.name[0]}</div>`
  }</div>`;
 }
 
@@ -2179,13 +2299,16 @@ function openProfile(id,runtimeFighter=null,viewOptions={}){
  /* 전투 중에는 내 캐릭터의 장착 도구 효과만 공개한다.
     상대 캐릭터 정보창에는 원래 능력치 외의 전투 정보가 표시되지 않는다. */
  const itemLabel=$("profileItemLabel"),itemInfo=$("profileItemInfo");
- const equippedItem=ownBattleView&&runtimeFighter&&PF_ITEMS[runtimeFighter.itemId]?
-  PF_ITEMS[runtimeFighter.itemId]:null;
- itemLabel.classList.toggle("hidden",!equippedItem);
- itemInfo.classList.toggle("hidden",!equippedItem);
- if(equippedItem){
-  const itemImage=itemArt[equippedItem.id];
-  itemInfo.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><span style="width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:8px;background:#17283e;border:1px solid #40536d;overflow:hidden">${itemImage?`<img src="${itemImage}" alt="${pfEscape(equippedItem.name)}" style="width:100%;height:100%;object-fit:contain">`:`<span style="font-size:23px">${equippedItem.icon||"🎒"}</span>`}</span><span><b>${pfEscape(equippedItem.name)}</b><small style="display:block;margin-top:4px;color:${runtimeFighter.itemConsumed?"#f0b5b5":"#8ee6c1"}">${runtimeFighter.itemConsumed?"발동 완료 · 소멸":"장착 중"}</small></span></div><div style="margin-top:8px;line-height:1.6">${pfEscape(equippedItem.description)}</div>`;
+ const viewerSide=battleSide==="cpu"?"player":battleSide==="player"?"cpu":null;
+ const emiyaCanInspectEnemy=!!(enemyBattleView&&viewerSide&&active(viewerSide)&&active(viewerSide).id==="emiya");
+ const visibleItemSlots=runtimeFighter&&(ownBattleView||emiyaCanInspectEnemy)?pfGetItemSlots(runtimeFighter):[];
+ itemLabel.classList.toggle("hidden",visibleItemSlots.length===0);
+ itemInfo.classList.toggle("hidden",visibleItemSlots.length===0);
+ if(visibleItemSlots.length){
+  itemInfo.innerHTML=visibleItemSlots.map(slot=>{
+   const item=PF_ITEMS[slot.id],src=itemArt[slot.id];
+   return `<div style="display:flex;align-items:center;gap:10px;margin:5px 0"><span style="width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:8px;background:#17283e;border:1px solid #40536d;overflow:hidden">${src?`<img src="${src}" alt="${pfEscape(item.name)}" style="width:100%;height:100%;object-fit:contain">`:`<span style="font-size:23px">${item.icon||"🎒"}</span>`}</span><span><b>${pfEscape(item.name)}</b><small style="display:block;margin-top:4px;color:${slot.consumed?"#f0b5b5":"#8ee6c1"}">${slot.consumed?(slot.destroyed?"파괴됨":"발동 완료 · 소멸"):"장착 중"} · ${pfEscape(slot.source||"")}</small></span></div><div style="margin:0 0 8px 52px;line-height:1.5">${pfEscape(item.description)}</div>`;
+  }).join("");
  }else itemInfo.innerHTML="";
 
  const traitLabel=$("profileTraitLabel");
@@ -2578,10 +2701,12 @@ function turnBadgesHTML(f){
 }
 
 function pfBattleItemHTML(f,isPlayer){
- if(!f||!f.itemId||!PF_ITEMS[f.itemId]||f.itemConsumed)return "";
- if(!isPlayer&&!f.itemRevealed)return "";
- const item=PF_ITEMS[f.itemId],src=itemArt[f.itemId];
- return `<span class="battleItem" title="${item.name}">${src?`<img src="${src}" alt="${item.name}">`:`<span>${item.icon}</span>`}</span>`;
+ if(!f)return "";
+ const viewer=active("player");
+ const emiyaCanSee=!isPlayer&&viewer&&viewer.id==="emiya";
+ const slots=pfGetItemSlots(f).filter(slot=>!slot.consumed&&(isPlayer||slot.revealed||emiyaCanSee));
+ if(!slots.length)return "";
+ return slots.map(slot=>{const item=PF_ITEMS[slot.id],src=itemArt[slot.id];return `<span class="battleItem" title="${pfEscape(item.name)}">${src?`<img src="${src}" alt="${pfEscape(item.name)}">`:`<span>${item.icon}</span>`}</span>`;}).join("");
 }
 function infoHTML(f,isPlayer=false){
  const pct=f.hp/f.maxHp*100;
@@ -2686,7 +2811,7 @@ function showGilgameshIntel(){
  const close=$("gilgameshIntelClose");if(close)close.onclick=closeSystemModal;
 }
 
-/* v0.41.0 — 전투 중 양측 클래스 상성 화살표 */
+/* v0.42.0 — 전투 중 양측 클래스 상성 화살표 */
 function pfRefreshClassMatchupArrow(boxId,f,side){
  const box=$(boxId);
  const arrow=box&&box.querySelector("[data-matchup-arrow]");
@@ -2949,6 +3074,14 @@ function selectSkill(i){
    showCopyPicker();
    return;
   }
+  if(f.id==="emiya"&&move.effect==="emiyaProject"){
+   pfShowEmiyaProjectionPicker(i);
+   return;
+  }
+  if(f.id==="emiya"&&move.effect==="emiyaKaladbolg"){
+   pfShowKaladbolgPicker(i);
+   return;
+  }
 
   if(f.id==="richard"&&move.id==="rounds"){
    v25PrepareRichardAction(i);
@@ -3007,9 +3140,9 @@ function displayedMovePower(f,m){
  if(f&&f.id==="enkidu"&&m&&m.effect==="enkiduUltimate")
   return Math.max(0,Number(battle&&battle.totalUltimateUses)||0)*50;
  let power=m?(m.power||0):0;
- const item=f&&PF_ITEMS[f.itemId],skillClass=pfClassSkillForMove(m);
- if(item&&item.type==="classBoost"&&!f.itemConsumed&&f.className===item.className&&skillClass===item.className)
-  power=Math.round(power*item.multiplier);
+ const skillClass=pfClassSkillForMove(m);
+ if(f&&skillClass){pfGetActiveItemSlots(f).forEach(slot=>{const item=PF_ITEMS[slot.id];if(item&&item.type==="classBoost"&&f.className===item.className&&skillClass===item.className)power*=item.multiplier;});}
+ power=Math.round(power*100)/100;
  return power;
 }
 
@@ -3143,12 +3276,8 @@ function damageByType(a,d,m,type,critical=false){
  if(m.effect==="richardSword"&&a.id==="richard")
   power=m.power;
 
- const equippedItem=PF_ITEMS[a.itemId];
  const skillClass=pfClassSkillForMove(m);
- if(equippedItem&&equippedItem.type==="classBoost"&&!a.itemConsumed&&
-    a.className===equippedItem.className&&skillClass===equippedItem.className){
-  power*=equippedItem.multiplier;
- }
+ if(skillClass)pfGetActiveItemSlots(a).forEach(slot=>{const equippedItem=PF_ITEMS[slot.id];if(equippedItem&&equippedItem.type==="classBoost"&&a.className===equippedItem.className&&skillClass===equippedItem.className)power*=equippedItem.multiplier;});
 
  const randomFactor=.9+Math.random()*.2;
 
@@ -3251,9 +3380,10 @@ function applyDamage(target,amount,source,flags=null){
   incoming=Math.floor(incoming*.5);
   log("아머 오브 파프니르! 받는 피해가 절반으로 감소했다.");
  }
- if(target.itemId==="guts_band"&&!target.itemConsumed&&target.hp===target.maxHp&&incoming>=target.hp){
+ const gutsSlot=pfGetActiveItemSlots(target).find(slot=>PF_ITEMS[slot.id].type==="guts");
+ if(gutsSlot&&target.hp===target.maxHp&&incoming>=target.hp){
   const survived=Math.max(0,target.hp-1);
-  target.hp=1;target.itemConsumed=true;target.itemRevealed=true;
+  target.hp=1;pfConsumeItemSlot(target,gutsSlot.key);pfRevealItemSlot(target,gutsSlot.key);
   log(target.name+"의 근성의 띠 발동! HP 1로 버텼다! 근성의 띠는 소멸했다.");
   announce("근성의 띠 발동 — HP 1로 버텼다!");
   return shieldDamage+survived;
@@ -3357,6 +3487,7 @@ function chooseCPUAction(f,opponent){
    if(score>=opponent.hp)score+=90;
   }else{
    score=8;
+   if(f.id==="emiya"&&m.effect==="emiyaProject"&&pfGetProjectionOptions(pfSideOfFighter(f)||"cpu").length)score=34;
   }
 
   if(m.id==="ultimate")score+=count(f)*7;
@@ -3952,6 +4083,17 @@ function activateStatus(side,actor,target,move){
 
  const sourceId=move.sourceId||actor.id;
 
+ if(actor.id==="emiya"&&move.effect==="emiyaProject"){
+  let itemId=move.projectedItemId,sourceLabel=move.projectedFrom||"투영마술";
+  if(!itemId){const options=pfGetProjectionOptions(side);if(options.length){const option=options[rand(options.length)];itemId=option.itemId;sourceLabel=option.label;}}
+  if(itemId&&pfAddCopiedItem(actor,itemId,sourceLabel))announce("투영마술 — 도구 복사!");
+  else log("투영마술: 복사할 수 있는 도구가 없다.");
+  return;
+ }
+ if(actor.id==="emiya"&&move.effect==="emiyaAias"){
+  const amount=Math.floor(actor.maxHp/2);actor.shield=(Number(actor.shield)||0)+amount;
+  log("로 아이아스 전개! 쉴드 "+amount+" 획득 · 현재 쉴드 "+actor.shield+". 기존 쉴드와 중첩된다.");announce("로 아이아스!");return;
+ }
  if(actor.id==="karna"&&move.effect==="karnaSolarFlare"){
   changeRank(actor,"atk",1,actor);
   actor.manaBurstFire=true;
@@ -4152,6 +4294,11 @@ function activateStatus(side,actor,target,move){
   setField("garden",side);
   return;
  }
+ if(move.effect==="field:unlimitedBladeWorks"){
+  setField("unlimitedBladeWorks",side);
+  log("무한의 검제: 필드 위에 있는 에미야는 매 턴 시작 시 도구 하나를 투영할 수 있다. 5턴 지속.");
+  return;
+ }
 
  if(move.effect==="shield"){
   onGuard(actor,target,move);
@@ -4325,6 +4472,10 @@ async function execute(side,index,moveOverride,order){
 
  /* 리처드가 먼저 행동했는지에 따라 검의 위력 결정 */
  let currentMove={...m};
+ if(a.id==="emiya"&&currentMove.effect==="emiyaKaladbolg"&&currentMove.destroyItemSlotKey){
+  const slot=pfGetItemSlots(a).find(x=>x.key===currentMove.destroyItemSlotKey&&!x.consumed);
+  if(slot){pfConsumeItemSlot(a,slot.key,true);currentMove.power=(Number(currentMove.power)||0)*1.5;log("에미야가 "+PF_ITEMS[slot.id].name+"을(를) 파괴했다! 칼라드볼그의 위력이 1.5배가 되었다.");}
+ }
  if(currentMove.effect==="sharedSwordKiller"&&d.className==="세이버"){
   currentMove.power*=2;
   log("소드 킬러 발동! 상대가 세이버 클래스라 위력이 2배가 되었다.");
@@ -4604,13 +4755,14 @@ function endTurnEffects(){
   /* 방어 재사용 제한: 사용한 턴 종료 후 1턴 동안 잠금 */
   if(f.defenseCooldown>0)f.defenseCooldown--;
 
-  /* 금색 사과: 매 턴 종료 시 최대 HP의 1/16 회복. */
-  if(f.itemId==="golden_apple"&&!f.itemConsumed&&f.hp>0){
-   const firstReveal=!f.itemRevealed;
-   f.itemRevealed=true;
-   const healed=heal(f,Math.max(1,Math.floor(f.maxHp/16)));
-   log(f.name+"의 금색 사과 발동! "+(healed>0?"HP "+healed+" 회복.":"HP가 이미 최대치이거나 회복이 봉쇄되어 회복하지 못했다."));
-   if(firstReveal)announce(f.name+"의 금색 사과 발동!");
+  /* 금색 사과: 보유한 각 금색 사과가 매 턴 종료 시 최대 HP의 1/16 회복. */
+  if(f.hp>0){
+   pfGetActiveItemSlots(f).filter(slot=>slot.id==="golden_apple").forEach(slot=>{
+    const firstReveal=!slot.revealed;pfRevealItemSlot(f,slot.key);
+    const healed=heal(f,Math.max(1,Math.floor(f.maxHp/16)));
+    log(f.name+"의 금색 사과 발동! "+(healed>0?"HP "+healed+" 회복.":"HP가 이미 최대치이거나 회복이 봉쇄되어 회복하지 못했다."));
+    if(firstReveal)announce(f.name+"의 금색 사과 발동!");
+   });
   }
 
   /* 알트리아의 아발론: 매 턴 종료 시 최대 HP의 1/8 회복. */
@@ -4685,7 +4837,11 @@ function endTurnEffects(){
   if(field&&typeof field.onTurnEnd==="function")
    field.onTurnEnd();
 
-  battle.field.duration--;
+  if(battle.field.fresh){
+   battle.field.fresh=false;
+  }else{
+   battle.field.duration--;
+  }
 
   if(battle.field.duration<=0){
    log(battle.field.name+"의 지속 시간이 끝났다.");
@@ -4707,9 +4863,15 @@ function endTurnEffects(){
    TURN START
 ========================================================= */
 
-function beginTurn(){
+async function beginTurn(){
  if(!battle)return;
 
+ if(battle.field&&battle.field.id==="unlimitedBladeWorks") {
+  await pfFieldProjectionAtTurnStart("player");
+  if(!battle)return;
+  await pfFieldProjectionAtTurnStart("cpu");
+  if(!battle)return;
+ }
  const p=active("player");
  const e=active("cpu");
  for(const f of [p,e])if(f)f.tookDamageThisTurn=false;
@@ -6291,7 +6453,8 @@ function pfNormalizeItems(value,members=v24DraftSix,classes=v24DraftClasses){
 }
 function pfApplyItem(f,itemId){
  f.itemId=PF_ITEMS[itemId]?itemId:null;
- f.itemConsumed=false;f.itemRevealed=false;
+ f.itemConsumed=false;f.itemRevealed=false;f.itemDestroyed=false;
+ f.extraItems=[];
  return f;
 }
 function pfItemImageHTML(itemId,size=48){
@@ -6619,7 +6782,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.41.0";
+const PF_BUILD_VERSION="v0.42.0";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -7036,7 +7199,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='FATE <span>GRAND</span><br><em>OPERATION</em>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.41.0';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.42.0';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
