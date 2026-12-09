@@ -1,5 +1,5 @@
 {
-  "version": 1796597842123,
+  "version": 1796811108083,
   "art": {
     "gilgamesh": {
       "path": "assets/shared/art/gilgamesh.png",
@@ -32,6 +32,10 @@
     "emiya": {
       "path": "assets/shared/art/emiya.png",
       "name": "에미야 · 일반 일러스트"
+    },
+    "senjiMuramasa": {
+      "path": "assets/shared/art/senjiMuramasa.png",
+      "name": "센지 무라마사 · 일반 일러스트"
     },
     "asta": {
       "path": "assets/shared/art/asta.png",
@@ -135,6 +139,18 @@
       "path": "assets/shared/vfx/emiya__emiyaUnlimitedBladeWorks.jpg",
       "name": "에미야 · 무한의 검제-언리미티드 블레이드 워크스"
     },
+    "senjiMuramasa__muramasaFlame": {
+      "path": "assets/shared/vfx/senjiMuramasa__muramasaFlame.jpg",
+      "name": "센지 무라마사 · 불꽃 EX"
+    },
+    "senjiMuramasa__muramasaTameshimono": {
+      "path": "assets/shared/vfx/senjiMuramasa__muramasaTameshimono.jpg",
+      "name": "센지 무라마사 · 타메시모노"
+    },
+    "senjiMuramasa__muramasaTsumukari": {
+      "path": "assets/shared/vfx/senjiMuramasa__muramasaTsumukari.jpg",
+      "name": "센지 무라마사 · 무원의 검제-츠무카리 무라마사"
+    },
     "siegfried__siegfriedNibelungen": {
       "path": "assets/shared/vfx/siegfried__siegfriedNibelungen.png",
       "name": "지크프리트 · 니벨룽겐의 노래"
@@ -210,6 +226,13 @@
       "name": "IMG_1822.jpeg",
       "fieldIds": [
         "unlimitedBladeWorks"
+      ]
+    },
+    "bulk_mxfyxv2r_0_wjyjf": {
+      "path": "assets/shared/backgrounds/bulk_mxfyxv2r_0_wjyjf.jpg",
+      "name": "IMG_1833.jpeg",
+      "fieldIds": [
+        "unboundBladeForge"
       ]
     }
   }
