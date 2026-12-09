@@ -131,6 +131,8 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 .conditionBadge.sleep{border-color:#9b8be8;background:#30264c;color:#e5dcff}
 .conditionBadge.freeze{border-color:#70d8f4;background:#12394a;color:#c9f5ff}
 .conditionBadge.burn{border-color:#ff9864;background:#512819;color:#ffe0ca}
+.conditionBadge.traitActive{border-color:#f5cb62;background:#493817;color:#fff0b8;box-shadow:0 0 8px #f5cb6255}
+.conditionBadge.traitActive{border-color:#f5cb62;background:#493817;color:#fff0b8;box-shadow:0 0 8px #f5cb6255}
 .hpText{display:flex;justify-content:space-between;font-size:10px;margin-top:7px;font-variant-numeric:tabular-nums}
 .hpValue.damaged{color:#ff8799;animation:hpPulse .4s ease-out}
 @keyframes hpPulse{50%{transform:scale(1.18)}100%{transform:scale(1)}}
@@ -337,7 +339,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.43.0 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.43.1 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -469,7 +471,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.43.0 · MURAMASA & SHIELD UI</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.43.1 · MURAMASA & SHIELD UI</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -953,7 +955,7 @@ const CLASS_SHARED_MOVES={
  ]
 };
 
-/* v0.43.0 — PARTY EQUIPMENT */
+/* v0.43.1 — PARTY EQUIPMENT */
 const PF_ITEMS={
  guts_band:{id:"guts_band",name:"근성의 띠",type:"guts",description:"HP가 최대일 때 HP가 0이 되는 피해를 받으면 HP 1로 버틴다. 발동 후 소멸한다.",icon:"🎗️"},
  saber_piece:{id:"saber_piece",name:"세이버 피스",type:"classBoost",className:"세이버",multiplier:1.2,description:"세이버 클래스 기술의 위력이 1.2배가 된다.",icon:"🔷"},
@@ -2709,6 +2711,8 @@ function resourceHTML(f){
   .filter(k=>(f.ranks[k]||0)!==0)
   .map(k=>rankLabels[k]+" "+((f.ranks[k]>0?"+":"")+f.ranks[k]));
  if(changedRanks.length)status.push("랭크: "+changedRanks.join(" · "));
+ const criticalRank=clamp(Number(f.criticalRank)||0,0,3);
+ if(criticalRank>0)status.push("급소율 랭크 +"+criticalRank);
 
  return `
   <div class="resource" style="--c:${d.color}" data-count="${amount}">
@@ -2728,9 +2732,17 @@ function resourceHTML(f){
 
 /* 공통 지속 효과 표시기: 필드와 캐릭터별 턴제 효과를 이름 옆에 표시한다.
    신규 지속 효과는 f.timedEffects=[{name:"효과명",turns:3,type:"personal"}] 형태로 추가 가능. */
-function turnBadgesHTML(f){
+function turnBadgesHTML(f,isPlayer=false){
  const badges=[];
  const conditions=[];
+ if(f.id==="senjiMuramasa"&&battle){
+  const opponent=active(isPlayer?"cpu":"player");
+  if(opponent){
+   const keys=["atk","def","tec","res","spd"],own=DATA[f.id].stats,foe=DATA[opponent.id].stats;
+   if(keys.some(k=>(Number(foe[k])||0)>(Number(own[k])||0)))
+    conditions.push('<span class="conditionBadge traitActive" title="상대의 원본 비HP 능력치 중 하나 이상이 무라마사보다 높음"><span class="conditionIcon">✦</span><span>신 죽이기 EX 발동 중</span></span>');
+  }
+ }
  /* 주요 상태이상은 글자와 함께 직관적인 아이콘으로 캐릭터 이름 옆에 표시한다. */
  if(f.sleeping)conditions.push('<span class="conditionBadge sleep" title="수면 상태" aria-label="수면 상태"><span class="conditionIcon">😴</span><span>수면</span></span>');
  if(f.frozen)conditions.push('<span class="conditionBadge freeze" title="빙결 상태" aria-label="빙결 상태"><span class="conditionIcon">❄️</span><span>빙결</span></span>');
@@ -2774,7 +2786,7 @@ function infoHTML(f,isPlayer=false){
   <div class="nameLine">
    <div class="name" style="color:${DATA[f.id].color}">${f.name}</div>
    ${pfBattleItemHTML(f,isPlayer)}
-   ${turnBadgesHTML(f)}
+   ${turnBadgesHTML(f,isPlayer)}
   </div>
   <button type="button" class="classBadge" data-class-badge="1"
    aria-label="현재 클래스 ${f.className||"미지정"}. 눌러 클래스 상성표 보기"
@@ -2832,7 +2844,7 @@ function updateInfo(id,f){
  const badgeBox=box.querySelector(".turnBadges");
  if(badgeBox){
   const tempBadges=document.createElement("div");
-  tempBadges.innerHTML=turnBadgesHTML(f);
+  tempBadges.innerHTML=turnBadgesHTML(f,id==="playerInfo");
   badgeBox.replaceWith(tempBadges.firstElementChild);
  }
 
@@ -2878,7 +2890,7 @@ function showGilgameshIntel(){
  const close=$("gilgameshIntelClose");if(close)close.onclick=closeSystemModal;
 }
 
-/* v0.43.0 — 전투 중 양측 클래스 상성 화살표 */
+/* v0.43.1 — 전투 중 양측 클래스 상성 화살표 */
 function pfRefreshClassMatchupArrow(boxId,f,side){
  const box=$(boxId);
  const arrow=box&&box.querySelector("[data-matchup-arrow]");
@@ -3374,7 +3386,7 @@ function damageByType(a,d,m,type,critical=false){
  if(critical)result=Math.max(1,Math.floor(result*1.5));
  // 신 죽이기 EX: 원본 비HP 능력치 중 하나라도 무라마사보다 높은 상대에게 1.5배.
  if(a.id==="senjiMuramasa"){
-  const keys=["atk","def","tec","res","spd"],own=a.baseStats||DATA[a.id].stats,foe=d.baseStats||d.stats;
+  const keys=["atk","def","tec","res","spd"],own=DATA[a.id].stats,foe=DATA[d.id].stats;
   if(keys.some(k=>(Number(foe[k])||0)>(Number(own[k])||0)))result=Math.floor(result*1.5);
  }
  return result;
@@ -4576,9 +4588,13 @@ async function execute(side,index,moveOverride,order){
 
  /* 리처드가 먼저 행동했는지에 따라 검의 위력 결정 */
  let currentMove={...m};
+ let tameshimonoItemToDestroy=null;
  if(a.id==="senjiMuramasa"&&currentMove.effect==="muramasaTameshimono"&&currentMove.destroyItemSlotKey){
-  const slot=pfGetItemSlots(a).find(x=>x.key===currentMove.destroyItemSlotKey&&!x.consumed);
-  if(slot){pfConsumeItemSlot(a,slot.key,true);currentMove.power=120;log("타메시모노! "+PF_ITEMS[slot.id].name+"을(를) 파괴해 위력이 120으로 상승했다.");}
+  tameshimonoItemToDestroy=pfGetItemSlots(a).find(x=>x.key===currentMove.destroyItemSlotKey&&!x.consumed)||null;
+  if(tameshimonoItemToDestroy){
+   currentMove.power=120;
+   log("타메시모노! "+PF_ITEMS[tameshimonoItemToDestroy.id].name+"의 효과를 유지한 채 위력 120으로 공격한다.");
+  }
  }
  if(a.id==="emiya"&&currentMove.effect==="emiyaKaladbolg"&&currentMove.destroyItemSlotKey){
   const slot=pfGetItemSlots(a).find(x=>x.key===currentMove.destroyItemSlotKey&&!x.consumed);
@@ -4697,6 +4713,11 @@ async function execute(side,index,moveOverride,order){
   await playOnlineFX(side,a,currentMove,false,()=>({miss:true}));
   announce(currentMove.name+"이(가) 빗나갔다!");
   log(a.name+"의 "+currentMove.name+"이(가) 빗나갔다.");
+  if(tameshimonoItemToDestroy){
+   pfConsumeItemSlot(a,tameshimonoItemToDestroy.key,true);
+   log("공격이 끝난 뒤 "+PF_ITEMS[tameshimonoItemToDestroy.id].name+"이(가) 파괴되었다.");
+   renderBattle();
+  }
 
   await captionDelay(1500);
   return;
@@ -4765,6 +4786,12 @@ async function execute(side,index,moveOverride,order){
   });
 
   if(d.hp<=0)break;
+ }
+
+ if(tameshimonoItemToDestroy){
+  pfConsumeItemSlot(a,tameshimonoItemToDestroy.key,true);
+  log("타메시모노의 공격이 끝났다. "+PF_ITEMS[tameshimonoItemToDestroy.id].name+"이(가) 파괴되었다.");
+  renderBattle();
  }
 
  /* 나하트 카니스: 기본 타격을 마친 뒤 실제 피해의 절반을 별도 추가 타격으로 적용한다. */
@@ -6556,7 +6583,7 @@ function pfNormalizeItems(value,members=v24DraftSix,classes=v24DraftClasses){
  const out={},used=new Set();
  for(const id of members){
   const itemId=value&&value[id],item=PF_ITEMS[itemId];
-  if(!item||used.has(itemId))continue;
+  if(!item||item.type==="customStats"||item.type==="customRanks"||used.has(itemId))continue;
   if(item.type==="classBoost"&&classes[id]!==item.className)continue;
   out[id]=itemId;used.add(itemId);
  }
@@ -6676,6 +6703,12 @@ function pfRenderEVEditor(){
   editor.innerHTML=`<div style="padding:11px;border:1px solid #40536d;border-radius:10px;background:#0d1a2b">
    <div style="display:flex;justify-content:space-between"><b>${pfEscape(DATA[activeId].name)}</b><b id="pfEVTotalLabel" style="color:${remain===0?"#8ee6c1":"#f0d28a"}">${total} / 66</b></div>
    <div style="height:7px;border-radius:9px;background:#26384e;overflow:hidden;margin:8px 0 12px"><div id="pfEVTotalBar" style="height:100%;width:${total/66*100}%;background:#67d8bd"></div></div>
+   <div style="padding:10px;margin:0 0 12px;border:1px solid #5b7898;border-radius:8px;background:#102239">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:11px;color:#bcd2ed">CURRENT STATS · 현재 능력치 미리보기</b><small style="font-size:9px;color:#8ee6c1">노력치 반영</small></div>
+    <div id="pfEVCurrentStats" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
+     ${PF_EV_KEYS.map(k=>`<div style="padding:7px 4px;text-align:center;border-radius:6px;background:#0b1727"><small style="display:block;font-size:9px;color:#9fb3ce">${PF_EV_LABELS[k]}</small><b data-current-stat="${k}" style="font-size:16px;color:#e9f5ff">${Number(DATA[activeId].stats[k])+Number(ev[k]||0)}</b><small data-current-delta="${k}" style="display:block;font-size:8px;color:#8ee6c1">${(ev[k]||0)>0?"+":""}${ev[k]||0}</small></div>`).join("")}
+    </div>
+   </div>
    <div style="margin:0 0 12px;padding:10px;border:1px solid #526a87;border-radius:8px;background:#101f32"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px"><b style="font-size:11px;color:#bcd2ed">EQUIPPED SKILLS · 장착 기술</b><b style="font-size:10px;color:#8ee6c1">${equippedMoves.length}/4</b></div><div style="display:grid;gap:5px">${equippedMoves.map((m,i)=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 7px;border-radius:6px;background:#172b42"><b style="font-size:10px">${i+1}. ${pfEscape(m.name)}</b><small style="font-size:9px;color:#a9bfd8;text-align:right">${m.type==="status"?"변화":`${m.type==="physical"?"물리":"특수"} · 위력 ${m.power}`} · PP ${m.pp===null?"미정":m.pp}</small></div>`).join("")}</div></div>
    ${PF_EV_KEYS.map(k=>`<div style="padding:9px 0;border-top:1px solid #283c54"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:12px">${PF_EV_LABELS[k]}</b><b data-ev-value="${k}" style="min-width:42px;text-align:right;color:#8ee6c1">${ev[k]} / 32</b></div><input type="range" min="0" max="32" step="1" value="${ev[k]}" data-ev-range="${k}" aria-label="${PF_EV_LABELS[k]} 노력치" style="width:100%;margin:10px 0 2px;accent-color:#67d8bd;touch-action:pan-y"><div style="display:flex;justify-content:space-between;color:#8299b5;font-size:9px"><span>0</span><span>32</span></div></div>`).join("")}
    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><small id="pfEVRemain" style="color:#9fb3ce">남은 노력치 ${remain}</small><button type="button" class="btn" id="pfResetEV" style="font-size:9px;padding:6px 9px">초기화</button></div></div>`;
@@ -6687,6 +6720,10 @@ function pfRenderEVEditor(){
    const totalLabel=$("pfEVTotalLabel");if(totalLabel){totalLabel.textContent=now+" / 66";totalLabel.style.color=left===0?"#8ee6c1":"#f0d28a";}
    const bar=$("pfEVTotalBar");if(bar)bar.style.width=(now/66*100)+"%";
    const remainLabel=$("pfEVRemain");if(remainLabel)remainLabel.textContent="남은 노력치 "+left;
+   const currentStat=editor.querySelector(`[data-current-stat="${k}"]`);
+   const currentDelta=editor.querySelector(`[data-current-delta="${k}"]`);
+   if(currentStat)currentStat.textContent=(Number(DATA[activeId].stats[k])||0)+ev[k];
+   if(currentDelta)currentDelta.textContent=(ev[k]>0?"+":"")+ev[k];
   });
   $("pfResetEV").onclick=()=>{pfDraftEVs[activeId]=pfZeroEV();drawEditor();};
  }
@@ -6711,7 +6748,10 @@ function pfRenderItemEditor(){
   tabs.innerHTML="";
   v24DraftSix.forEach(id=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=DATA[id].name+(id===activeId?" ✓":"");b.style.cssText="font-size:10px;padding:7px 9px;"+(id===activeId?"border:2px solid #5cdeed;background:#23445a":"");b.onclick=()=>{activeId=id;draw();};tabs.appendChild(b);});
   const current=pfDraftItems[activeId]||"",cls=v24DraftClasses[activeId];
-  const choices=Object.values(PF_ITEMS).filter(item=>item.type!=="classBoost"||item.className===cls);
+  const choices=Object.values(PF_ITEMS).filter(item=>
+    item.type!=="customStats"&&item.type!=="customRanks"&&
+    (item.type!=="classBoost"||item.className===cls)
+   );
   list.innerHTML=`<div style="padding:10px;margin-bottom:9px;border:1px solid #40536d;border-radius:9px;background:#0d1a2b"><b>${pfEscape(DATA[activeId].name)}</b><small style="display:block;color:#a9bfd8;margin-top:4px">현재 클래스 · ${pfEscape(cls||"미지정")} · 장착 도구 · ${current?pfEscape(PF_ITEMS[current].name):"없음"}</small></div>
    <button type="button" data-item="" style="width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px;margin:5px 0;border-radius:9px;border:1px solid ${current===""?"#62d8d0":"#40536d"};background:${current===""?"#1d4650":"#0d1a2b"};color:white"><span style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:22px;background:#0b1523;border-radius:7px">—</span><span><b>도구 장착 안 함</b><small style="display:block;color:#a9bfd8;margin-top:4px">빈 장비 슬롯</small></span></button>
    ${choices.map(item=>{const owner=v24DraftSix.find(id=>id!==activeId&&pfDraftItems[id]===item.id);const selected=current===item.id;return `<button type="button" data-item="${item.id}" ${owner?"disabled":""} style="width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px;margin:5px 0;border-radius:9px;border:1px solid ${selected?"#62d8d0":"#40536d"};background:${selected?"#1d4650":"#0d1a2b"};color:white;opacity:${owner?".45":"1"}">${pfItemImageHTML(item.id,48)}<span style="flex:1;min-width:0"><b>${pfEscape(item.name)}${selected?" ✓":""}</b><small style="display:block;color:#a9bfd8;margin-top:4px;line-height:1.5">${pfEscape(owner?DATA[owner].name+"이(가) 이미 장착 중":item.description)}</small></span></button>`;}).join("")}`;
@@ -6893,7 +6933,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.43.0";
+const PF_BUILD_VERSION="v0.43.1";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -7310,7 +7350,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='FATE <span>GRAND</span><br><em>OPERATION</em>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.43.0';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.43.1';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
