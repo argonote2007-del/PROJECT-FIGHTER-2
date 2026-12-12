@@ -297,6 +297,17 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 .onlineCode{font-size:30px;letter-spacing:7px;font-weight:1000;text-align:center;padding:15px;border:1px dashed #8ee6c1;border-radius:10px;color:#8ee6c1;margin:12px 0}
 .onlineStatus{font-size:11px;line-height:1.6;color:#b9cce4;min-height:24px;white-space:pre-wrap}
 
+
+/* v0.44.0 — 캐릭터 교체 및 폼체인지 연출 */
+.fighterFadeOut .portrait{animation:fighterVanish .34s ease-in forwards}
+.fighterFadeIn .portrait{animation:fighterAppear .42s cubic-bezier(.2,.8,.2,1) both}
+.fighterFormOut .portrait{animation:formVanish .25s ease-in forwards}
+.fighterFormIn .portrait{animation:formAppear .38s ease-out both}
+@keyframes fighterVanish{0%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}100%{opacity:0;transform:translateY(15px) scale(.72);filter:blur(8px)}}
+@keyframes fighterAppear{0%{opacity:0;transform:translateY(-14px) scale(.78);filter:blur(7px)}72%{opacity:1;transform:translateY(2px) scale(1.04);filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
+@keyframes formVanish{0%{opacity:1;transform:scale(1);filter:brightness(1)}100%{opacity:0;transform:scale(.82) rotate(-5deg);filter:brightness(2) blur(5px)}}
+@keyframes formAppear{0%{opacity:0;transform:scale(1.15) rotate(5deg);filter:brightness(2) blur(5px)}100%{opacity:1;transform:none;filter:none}}
+
 </style>
 
 <!-- v0.31.4: 전투 화면 배경 투명화 -->
@@ -339,7 +350,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.43.1 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.44.0 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -471,7 +482,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.43.1 · MURAMASA & SHIELD UI</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.0 · MURAMASA & SHIELD UI</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -558,7 +569,7 @@ fate:{
   subtitle:"페이트",
   icon:"♛",
   color:"#f5cb62",
-  characters:["gilgamesh","enkidu","richard","merlin","morgan","altria","siegfried","qinShiHuang","cuChulainn","karna","emiya","senjiMuramasa"]
+  characters:["gilgamesh","enkidu","richard","merlin","morgan","altria","siegfried","qinShiHuang","cuChulainn","karna","emiya","senjiMuramasa","francesca"]
  },
  mh:{
   name:"MONSTER HUNTER",subtitle:"몬스터 헌터",icon:"✦",color:"#d78b62",
@@ -726,6 +737,21 @@ const DATA={
   ]
  },
 
+
+ francesca:{
+  name:"프랑수아 / 프란체스카 프렐라티",title:"기상천외",color:"#bd91e8",
+  trait:"남성일까? 여성일까? — 남성 폼과 여성 폼을 자유롭게 전환한다. 전투 준비 단계에서 각 폼의 기술을 별도로 장착한다. 폼 전환은 행동을 소비하지 않는다.",
+  stats:{hp:158,atk:40,def:60,tec:130,res:90,spd:124},
+  resource:"성별 폼체인지",max:0,
+  transform:{name:"폼체인지",formName:"여성 폼"},
+  resourceDesc:"전투 중 남성 폼과 여성 폼을 행동 소비 없이 전환한다. 각 폼은 별도의 기술 세트를 사용한다.",
+  moves:[
+   M("francescaFear","환술. 변화",0,12,100,0,"status","상대에게 3턴간 공포를 부여한다. 공포 상태에서는 행동이 15% 확률로 취소되며, 능력치 랭크가 하락하면 다른 무작위 능력치 랭크도 하락한다.",1,{effect:"francescaFear",formOnly:"female"}),
+   M("francescaApprentice","정령의 제자",0,10,100,0,"status","자신의 특공과 스피드 랭크를 각각 1 상승시킨다.",1,{effect:"francescaApprentice",formOnly:"female"}),
+   M("francescaGrandIllusion","세상의 광기는 끝이 없노라-그랜드 일루전",0,3,100,0,"status","자신과 상대 중 무작위 1명을 선택해 무작위 능력치 랭크를 1 낮추는 과정을 총 8회 반복한다.",1,{effect:"francescaGrandIllusion",ultimate:true,formOnly:"female"}),
+   M("francescaFolly","사람의 우행을 축복한다",0,3,100,2,"special","자신과 상대를 모두 공격한다. 각 대상은 자신의 공격·방어·특공·특방·스피드 랭크 하락량 합계 × 25의 피해를 받는다.",1,{effect:"francescaFolly",ultimate:true,formOnly:"male"})
+  ]
+ },
  /* ====================== BLACK CLOVER ====================== */
  asta:{
   name:"아스타",title:"다섯 잎의 마도서",color:"#8acb83",
@@ -902,7 +928,7 @@ const CLASS_ELIGIBILITY={
  enkidu:["랜서","버서커"],merlin:["캐스터"],
  richard:["세이버","라이더","버서커","룰러"],
  morgan:["캐스터","버서커","룰러"],altria:["세이버"],
-  siegfried:["세이버"],qinShiHuang:["룰러","캐스터"],
+  siegfried:["세이버"],qinShiHuang:["룰러","캐스터"],francesca:["캐스터"],
   cuChulainn:["랜서","세이버","라이더","캐스터","버서커"],
  malzeno:["랜서","세이버"],safi:["캐스터","버서커","포리너"],
  legiana:["랜서","얼터에고"],violetRathian:["랜서","어새신","프리텐더"]
@@ -955,7 +981,7 @@ const CLASS_SHARED_MOVES={
  ]
 };
 
-/* v0.43.1 — PARTY EQUIPMENT */
+/* v0.44.0 — PARTY EQUIPMENT */
 const PF_ITEMS={
  guts_band:{id:"guts_band",name:"근성의 띠",type:"guts",description:"HP가 최대일 때 HP가 0이 되는 피해를 받으면 HP 1로 버틴다. 발동 후 소멸한다.",icon:"🎗️"},
  saber_piece:{id:"saber_piece",name:"세이버 피스",type:"classBoost",className:"세이버",multiplier:1.2,description:"세이버 클래스 기술의 위력이 1.2배가 된다.",icon:"🔷"},
@@ -1209,9 +1235,21 @@ async function pfFieldProjectionAtTurnStart(side){
 }
 
 function movesOf(f){
+ if(f&&f.id==="francesca"){
+  f.formMoves=f.formMoves||{};f.formPP=f.formPP||{};
+  ["male","female"].forEach(form=>{
+   if(!Array.isArray(f.formMoves[form])||f.formMoves[form].length!==4){
+    const ids=pfNormalizeSkillLoadout("francesca",[],form),available=pfAvailableMoves("francesca",form);
+    f.formMoves[form]=ids.map(id=>({...available.find(m=>m.id===id)}));
+   }
+   if(!Array.isArray(f.formPP[form]))f.formPP[form]=f.formMoves[form].map(m=>m.pp===null?null:m.pp);
+  });
+  const form=f.form||"male";
+  f.customMoves=f.formMoves[form];f.pp=f.pp&&f._ppForm===form?f.pp:f.formPP[form].slice();f._ppForm=form;
+  return f.formMoves[form];
+ }
  return Array.isArray(f.customMoves)&&f.customMoves.length===4?f.customMoves:DATA[f.id].moves;
 }
-
 function count(f){
  return f.resource||0;
 }
@@ -1267,7 +1305,7 @@ function statValue(f,key){
  return Math.max(0,value);
 }
 
-function changeRank(target,key,amount,source){
+function changeRank(target,key,amount,source,suppressFearExtra=false){
  if(!target||!(key in target.ranks))return false;
 
  if(source&&source!==target&&target.airborne){
@@ -1302,6 +1340,14 @@ function changeRank(target,key,amount,source){
  }
  if(actualChange!==0&&source&&source.id==="qinShiHuang"&&source.qinPermanentEffectActive)
   target.permanentRanks[key]=clamp((target.permanentRanks[key]||0)+actualChange,-6,6);
+ if(actualChange<0&&!suppressFearExtra&&Number(target.fearTurns)>0){
+  const alternatives=["atk","def","tec","res","spd"].filter(k=>k!==key&&(target.ranks[k]||0)>-6);
+  if(alternatives.length){
+   const extraKey=alternatives[rand(alternatives.length)];
+   changeRank(target,extraKey,-1,source,true);
+   log(target.name+"의 공포가 발동! 다른 무작위 능력치도 1랭크 하락했다.");
+  }
+ }
  return actualChange!==0;
 }
 
@@ -1333,6 +1379,11 @@ function debuffBlocked(target,source){
 function applyDebuff(target,type,value,source){
  if(debuffBlocked(target,source))return false;
 
+ if(type==="fear"){
+  target.fearTurns=Math.max(Number(target.fearTurns)||0,Number(value)||3);
+  log(target.name+"이(가) 공포 상태에 빠졌다. 3턴 동안 15% 확률로 행동이 취소된다.");
+  return true;
+ }
  if(type==="sleep"){
   if(target.sleeping)return false;
   target.sleepCounter=0;
@@ -1487,6 +1538,10 @@ function makeFighter(id){
   madnessRankKeys:[],
   ultimateCount:0,
   transformed:false,
+  form:id==="francesca"?"male":null,
+  formMoves:null,
+  formPP:null,
+  fearTurns:0,
   transformPending:false,
   transformForm:null,
   pendingTransformForm:null,
@@ -2702,6 +2757,8 @@ function resourceHTML(f){
  if(f.switchLock)status.push("교체 봉쇄 "+f.switchLock+"턴");
  if(f.healBlockTurns>0)status.push("HP 회복 봉쇄 "+f.healBlockTurns+"턴");
  if(f.madnessTurns>0)status.push("광기 "+f.madnessTurns+"턴");
+ if(f.fearTurns>0)status.push("공포 "+f.fearTurns+"턴");
+ if(f.id==="francesca")status.push(f.form==="female"?"여성 폼":"남성 폼");
  if(f.id==="morgan"&&f.gutsAvailable)status.push("근성 대기");
  if(f.id==="malzeno"&&!f.malzenoGutsGranted)status.push("근성 조건 대기");
 
@@ -2759,6 +2816,7 @@ function turnBadgesHTML(f,isPlayer=false){
  if(Number(f.speedTurns)>0)badges.push({name:"속도 저하",turns:Number(f.speedTurns),type:"personal"});
  if(Number(f.switchLock)>0)badges.push({name:"교체 봉쇄",turns:Number(f.switchLock),type:"personal"});
  if(Number(f.madnessTurns)>0)badges.push({name:"광기",turns:Number(f.madnessTurns),type:"personal"});
+ if(Number(f.fearTurns)>0)badges.push({name:"공포",turns:Number(f.fearTurns),type:"personal"});
  if(Array.isArray(f.timedEffects)){
   f.timedEffects.forEach(effect=>{
    const turns=Math.max(0,Number(effect&&effect.turns)||0);
@@ -2890,7 +2948,7 @@ function showGilgameshIntel(){
  const close=$("gilgameshIntelClose");if(close)close.onclick=closeSystemModal;
 }
 
-/* v0.43.1 — 전투 중 양측 클래스 상성 화살표 */
+/* v0.44.0 — 전투 중 양측 클래스 상성 화살표 */
 function pfRefreshClassMatchupArrow(boxId,f,side){
  const box=$(boxId);
  const arrow=box&&box.querySelector("[data-matchup-arrow]");
@@ -2916,6 +2974,36 @@ function pfRefreshClassMatchupArrow(boxId,f,side){
  else if(unfavorable){arrow.textContent="↓";arrow.style.color="#ff596b";arrow.title="클래스 상성 불리";}
 }
 
+async function v44AnimateCharacterSwitch(side,changeActive){
+ const box=$(side==="player"?"playerArt":"enemyArt");
+ if(box){box.classList.remove("fighterFadeIn");box.classList.add("fighterFadeOut");}
+ await delay(340);
+ if(typeof changeActive==="function")changeActive();
+ renderBattle();
+ if(box){box.classList.remove("fighterFadeOut");box.classList.add("fighterFadeIn");}
+ await delay(430);
+ if(box)box.classList.remove("fighterFadeIn");
+}
+async function v44ToggleFrancescaForm(){
+ if(!battle||busy||battle.phase!=="select")return;
+ const f=active("player");if(!f||f.id!=="francesca")return;
+ const old=f.form||"male",next=old==="male"?"female":"male";
+ movesOf(f);
+ const box=$("playerArt");
+ busy=true;
+ if(box){box.classList.remove("fighterFormIn");box.classList.add("fighterFormOut");}
+ await delay(260);
+ f.formPP[old]=f.pp.slice();
+ f.form=next;f.transformed=next==="female";
+ f.customMoves=f.formMoves[next];f.pp=(f.formPP[next]||f.formMoves[next].map(m=>m.pp===null?null:m.pp)).slice();f._ppForm=next;
+ log(f.name+"이(가) "+(next==="female"?"여성":"남성")+" 폼으로 폼체인지했다. 행동을 소비하지 않는다.");
+ renderBattle();
+ if(box){box.classList.remove("fighterFormOut");box.classList.add("fighterFormIn");}
+ await delay(390);
+ if(box)box.classList.remove("fighterFormIn");
+ busy=false;renderBattle();
+ announce(next==="female"?"여성 폼으로 전환!":"남성 폼으로 전환!");
+}
 function renderBattle(){
  if(!battle)return;
 
@@ -2934,12 +3022,12 @@ function renderBattle(){
 
  for(const [side,f] of [["player",p],["enemy",e]]){
   const box=$(side+"Art");
-  const transformed=!!f.transformed;
-  const currentForm=transformed&&f.id==="nahat"?(f.transformForm||""):"";
+  const transformed=!!f.transformed||(f.id==="francesca"&&f.form==="female");
+  const currentForm=f.id==="francesca"?(f.form||"male"):transformed&&f.id==="nahat"?(f.transformForm||""):"";
   const artSlot=(transformed?"transform:":"normal:")+f.id+(f.id==="nahat"?":"+currentForm:"");
   const currentArtVersion=String(artVersion[artSlot]||0);
   if(box.dataset.id!==f.id||box.dataset.transformed!==String(transformed)||box.dataset.form!==currentForm||box.dataset.artVersion!==currentArtVersion){
-   box.innerHTML=portrait(f.id,f.id==="nahat"&&transformed?currentForm:transformed);
+   box.innerHTML=portrait(f.id,transformed);
    box.dataset.id=f.id;
    box.dataset.transformed=String(transformed);
    box.dataset.form=currentForm;
@@ -4168,6 +4256,25 @@ function activateStatus(side,actor,target,move){
 
  const sourceId=move.sourceId||actor.id;
 
+ if(actor.id==="francesca"&&move.effect==="francescaFear"){
+  applyDebuff(target,"fear",3,actor);announce("환술. 변화 — 공포!");return;
+ }
+ if(actor.id==="francesca"&&move.effect==="francescaApprentice"){
+  changeRank(actor,"tec",1,actor);changeRank(actor,"spd",1,actor);
+  log("정령의 제자! 특공과 스피드 랭크가 각각 1 상승했다.");announce("정령의 제자!");return;
+ }
+ if(actor.id==="francesca"&&move.effect==="francescaGrandIllusion"){
+  const keys=["atk","def","tec","res","spd"];
+  const ownSide=battle.player.team.includes(actor)?"player":"cpu",enemySide=ownSide==="player"?"cpu":"player";
+  for(let n=0;n<8;n++){
+   const chosenTarget=Math.random()<.5?actor:active(enemySide);
+   if(!chosenTarget||chosenTarget.hp<=0)continue;
+   const key=keys[rand(keys.length)];
+   changeRank(chosenTarget,key,-1,actor);
+  }
+  log("그랜드 일루전! 무작위 대상과 능력치에 총 8회의 랭크 하락을 시도했다.");announce("그랜드 일루전!");return;
+ }
+
  if(actor.id==="senjiMuramasa"&&move.effect==="muramasaKusanagi"){
   const team=battle[side].team;
   let targetIndex=Number.isInteger(move.kusanagiTargetIndex)?move.kusanagiTargetIndex:-1;
@@ -4508,6 +4615,12 @@ async function execute(side,index,moveOverride,order){
   await captionDelay(900);
   return;
  }
+ if(Number(a.fearTurns)>0&&Math.random()<.15){
+  log(a.name+"은(는) 공포에 사로잡혀 행동하지 못했다! (15% 확률)");
+  announce("공포 — 행동 취소!");
+  await captionDelay(900);
+  return;
+ }
 
  const airborneFollowUp=!!(a.id==="legiana"&&a.airborne&&a.airborneMoveId==="skyKing");
  if(a.airborne&&a.airborneMoveId){
@@ -4674,7 +4787,7 @@ async function execute(side,index,moveOverride,order){
    const target=side==="cpu"?(()=>{const i=battle[side].team.findIndex((f,j)=>j!==battle[side].activeIndex&&f.hp>0);return i<0?null:{f:battle[side].team[i],i};})():await v24PartyTargetPicker(side,battle[side].activeIndex);
    if(!target||!target.f||target.f.hp<=0)return;
    heal(a,Math.floor(a.maxHp/4));
-   a.switchedIn=false;battle[side].activeIndex=target.i;target.f.switchedIn=true;
+   await v44AnimateCharacterSwitch(side,()=>{a.switchedIn=false;battle[side].activeIndex=target.i;target.f.switchedIn=true;});
    log("재정비! 쿠 훌린이 HP를 회복하고 "+target.f.name+"과(와) 교체했다.");announce("재정비 — 교체!");renderBattle();await v24ResolveFaints();return;
   }
 
@@ -4721,6 +4834,17 @@ async function execute(side,index,moveOverride,order){
 
   await captionDelay(1500);
   return;
+ }
+
+ if(a.id==="francesca"&&currentMove.effect==="francescaFolly"){
+  const rankKeys=["atk","def","tec","res","spd"];
+  const rankLoss=f=>rankKeys.reduce((sum,k)=>sum+Math.max(0,-Number(f.ranks&&f.ranks[k]||0)),0);
+  const selfDamage=rankLoss(a)*25,enemyDamage=rankLoss(d)*25;
+  const selfActual=selfDamage?applyDamage(a,selfDamage,a,{ignoreDefense:true,ignoreTraits:true}):0;
+  const enemyActual=enemyDamage?applyDamage(d,enemyDamage,a,{ignoreDefense:true}):0;
+  if(selfActual>0){damageFloat(side,selfActual,"#bd91e8");log(a.name+" 자신이 랭크 하락량에 비례해 "+selfActual+" 피해를 받았다.");}
+  if(enemyActual>0){damageFloat(other,enemyActual,"#bd91e8");log(d.name+"이(가) 랭크 하락량에 비례해 "+enemyActual+" 피해를 받았다.");}
+  a.lastMove=m.id;renderBattle();await captionDelay(1400);return;
  }
 
  /* 게이트 오브 바빌론은 물리/특수 중 더 높은 피해 유형을
@@ -4926,6 +5050,12 @@ function endTurnEffects(){
     f.speedDebuff=0;
     log(f.name+"의 속도가 원래대로 돌아왔다.");
    }
+  }
+
+  /* 프렐라티 공포 지속 턴 */
+  if(Number(f.fearTurns)>0){
+   f.fearTurns--;
+   if(f.fearTurns===0)log(f.name+"의 공포 상태가 해제되었다.");
   }
 
   /* 모르간 광기 지속 턴 및 상승 랭크 복구 */
@@ -6270,6 +6400,12 @@ function v24RenderSwitchIcon(){
  let transformButton=artBox.querySelector(".v29TransformBtn");
  let nahatPanel=artBox.querySelector(".nahatFormPanel");
  const transformConfig=DATA[f.id]?.transform;
+ let francescaButton=artBox.querySelector(".v44FormBtn");
+ if(f.id==="francesca"){
+  if(!francescaButton){francescaButton=document.createElement("button");francescaButton.type="button";francescaButton.className="v29TransformBtn v44FormBtn";francescaButton.style.bottom="88px";francescaButton.onclick=v44ToggleFrancescaForm;artBox.appendChild(francescaButton);}
+  francescaButton.textContent=(f.form==="female"?"♀ 여성 폼 → 남성 폼":"♂ 남성 폼 → 여성 폼");
+  francescaButton.disabled=busy||battle.phase!=="select";
+ }else if(francescaButton)francescaButton.remove();
  if(f.id==="nahat"){
   if(transformButton)transformButton.remove();
   if(!nahatPanel){nahatPanel=document.createElement("div");nahatPanel.className="nahatFormPanel";nahatPanel.style.cssText="position:absolute;right:3px;bottom:46px;z-index:10;display:flex;flex-direction:column;gap:3px;";artBox.appendChild(nahatPanel);}
@@ -6277,7 +6413,9 @@ function v24RenderSwitchIcon(){
   ["카니스","에쿠스","페리스","가루스"].forEach(form=>{const b=document.createElement("button");b.type="button";b.textContent=(f.transformForm===form?"● ":"")+(f.pendingTransformForm===form?"예약 · ":"")+form;b.style.cssText="min-width:76px;padding:4px 6px;border:1px solid #aaa;border-radius:7px;background:"+(f.transformForm===form||f.pendingTransformForm===form?"#7967c9":"#101b2beF")+";color:white;font-size:9px;font-weight:900";b.disabled=busy||battle.phase!=="select"||(f.transformForm===form&&!f.transformPending);b.onclick=()=>{if(busy||battle.phase!=="select")return;f.pendingTransformForm=f.pendingTransformForm===form?null:form;f.transformPending=!!f.pendingTransformForm;renderBattle();announce(f.transformPending?"변신 예약됨. 양측 기술 실행 전에 전환한다.":"변신 예약을 취소했다.");};nahatPanel.appendChild(b);});
  }else{
   if(nahatPanel)nahatPanel.remove();
-  if(transformConfig){
+  if(f.id==="francesca"){
+   if(transformButton)transformButton.remove();
+  }else if(transformConfig){
    if(!transformButton){transformButton=document.createElement("button");transformButton.type="button";transformButton.className="v29TransformBtn";transformButton.onclick=()=>{if(busy||battle.phase!=="select"||f.transformed)return;f.transformPending=!f.transformPending;renderBattle();announce(f.transformPending?transformConfig.name+" 변신 예약! 이번 턴 기술 실행 전에 발동한다.":"변신 예약을 취소했다.");};artBox.appendChild(transformButton);}
    transformButton.textContent=f.transformed?(transformConfig.formName||transformConfig.name)+" 완료":f.transformPending?"변신 예약됨":transformConfig.name;
    transformButton.classList.toggle("pending",!!f.transformPending);transformButton.classList.toggle("transformed",!!f.transformed);
@@ -6332,7 +6470,7 @@ function v24ChooseReplacement(){
    row.style.cssText="display:flex;gap:6px;align-items:stretch;margin:6px 0";
    const b=document.createElement("button");b.className="v24TeamCard";b.style.cssText="flex:1;width:auto;margin:0";
    b.innerHTML=`${portrait(f.id)}<span><b>${f.name}</b><small>HP ${f.hp}/${f.maxHp}</small></span>`;
-   b.onclick=()=>{battle.player.activeIndex=i;f.switchedIn=true;closeSystemModal();log(f.name+" 출전!");renderBattle();resolve(true);};
+   b.onclick=async()=>{closeSystemModal();await v44AnimateCharacterSwitch("player",()=>{battle.player.activeIndex=i;f.switchedIn=true;});log(f.name+" 출전!");renderBattle();resolve(true);};
    const info=document.createElement("button");
    info.type="button";info.className="btn";info.textContent="정보";
    info.style.cssText="flex:0 0 54px;padding:6px 4px;font-size:11px";
@@ -6355,7 +6493,7 @@ async function v24ResolveFaints(){
   if(!reserves.length)continue;
   if(side==="player")await v24ChooseReplacement();
   else{
-   const next=reserves[0];battle.cpu.activeIndex=next.i;next.f.switchedIn=true;
+   const next=reserves[0];await v44AnimateCharacterSwitch("cpu",()=>{battle.cpu.activeIndex=next.i;next.f.switchedIn=true;});
    log("상대가 "+next.f.name+"을(를) 출전시켰다.");
    renderBattle();
   }
@@ -6490,8 +6628,11 @@ execute=async function(side,index,moveOverride,order){
    if(actor.id==="nahat"&&actor.transformForm==="가루스"){
     const opposing=active(side==="player"?"cpu":"player");if(opposing)opposing.nahatSwitchLocked=false;
    }
-   actor.switchedIn=false;actor.ranks={...(actor.permanentRanks||{atk:0,def:0,tec:0,res:0,spd:0})};actor.criticalRank=0;battle[side].activeIndex=targetIndex;
-   const next=active(side);next.switchedIn=true;
+   let next=null;
+   await v44AnimateCharacterSwitch(side,()=>{
+    actor.switchedIn=false;actor.ranks={...(actor.permanentRanks||{atk:0,def:0,tec:0,res:0,spd:0})};actor.criticalRank=0;battle[side].activeIndex=targetIndex;
+    next=active(side);next.switchedIn=true;
+   });
    log(actor.name+"이(가) 물러나고 "+next.name+"이(가) 출전했다. 교체로 이번 턴 행동을 소비했다.");
    announce(next.name+" 출전!");renderBattle();return;
   }
@@ -6501,8 +6642,8 @@ execute=async function(side,index,moveOverride,order){
    if(!target||!target.f||target.f.hp<=0)return;
    if(actor.pp[index]!==null)actor.pp[index]--;
    recordSkill(actor,m);actor.lastMove=m.id;
-   actor.switchedIn=false;battle[side].activeIndex=target.i;
-   target.f.switchedIn=true;changeRank(target.f,"atk",1,target.f);changeRank(target.f,"tec",1,target.f);
+   await v44AnimateCharacterSwitch(side,()=>{actor.switchedIn=false;battle[side].activeIndex=target.i;target.f.switchedIn=true;});
+   changeRank(target.f,"atk",1,target.f);changeRank(target.f,"tec",1,target.f);
    log("멀린의 영웅 작성! "+target.f.name+"의 공격과 특공 랭크가 1 상승했다.");announce("영웅 작성!");renderBattle();
    await v24ResolveFaints();return;
   }
@@ -6651,20 +6792,32 @@ function pfUseParty(p){
  v24CpuSix.forEach(id=>{const a=CLASS_ELIGIBILITY[id]||[];v24CpuClasses[id]=a.length?a[rand(a.length)]:null;});
  v24ShowReveal();
 }
-function pfAvailableMoves(id){
- const base=DATA[id].moves.slice();
+function pfAvailableMoves(id,form=null){
+ const base=DATA[id].moves.filter(m=>!m.formOnly||!form||m.formOnly===form);
  const eligible=CLASS_ELIGIBILITY[id]||[];
  const shared=[...UNIVERSAL_SHARED_MOVES,...eligible.flatMap(cls=>CLASS_SHARED_MOVES[cls]||[])];
  const seen=new Set();
  return [...base,...shared].filter(m=>!seen.has(m.id)&&seen.add(m.id));
 }
-function pfNormalizeSkillLoadout(id,value){
- const available=pfAvailableMoves(id),valid=Array.isArray(value)?value.filter(x=>available.some(m=>m.id===x)):[];
+function pfNormalizeSkillLoadout(id,value,form=null){
+ const available=pfAvailableMoves(id,form),valid=Array.isArray(value)?value.filter(x=>available.some(m=>m.id===x)):[];
  const chosen=valid.slice(0,4);
- for(const m of DATA[id].moves){if(chosen.length>=4)break;if(!chosen.includes(m.id))chosen.push(m.id);}
+ for(const m of available){if(chosen.length>=4)break;if(!chosen.includes(m.id))chosen.push(m.id);}
  return chosen.slice(0,4);
 }
 function pfApplyLoadout(f,skills){
+ if(f.id==="francesca"){
+  const saved=skills&&!Array.isArray(skills)?skills:{male:Array.isArray(skills)?skills:[],female:[]};
+  const formMoves={male:[],female:[]},formPP={male:[],female:[]};
+  ["male","female"].forEach(form=>{
+   const ids=pfNormalizeSkillLoadout(f.id,saved[form],form),available=pfAvailableMoves(f.id,form);
+   formMoves[form]=ids.map(id=>available.find(m=>m.id===id)).filter(Boolean).map(m=>({...m}));
+   formPP[form]=formMoves[form].map(m=>m.pp===null?null:m.pp);
+  });
+  f.formMoves=formMoves;f.formPP=formPP;f.form="male";
+  f.customMoves=formMoves.male;f.pp=formPP.male.slice();
+  return f;
+ }
  const ids=pfNormalizeSkillLoadout(f.id,skills);
  const available=pfAvailableMoves(f.id);
  f.customMoves=ids.map(id=>available.find(m=>m.id===id)).filter(Boolean).map(m=>({...m}));
@@ -6672,18 +6825,37 @@ function pfApplyLoadout(f,skills){
  return f;
 }
 function pfRenderSkillEditor(){
- pfEnsureDraftEVs();let activeId=v24DraftSix[0];
- v24DraftSix.forEach(id=>pfDraftSkills[id]=pfNormalizeSkillLoadout(id,pfDraftSkills[id]));
- openSystemModal(`<h2>SKILL LOADOUT · 기술 장착</h2><p>각 캐릭터마다 기술을 정확히 4개 선택해. 기존 전용 기술과 모든 클래스 공용 기술, 해당 캐릭터의 클래스 적성에 맞는 공용 기술을 선택할 수 있어.</p><div id="pfSkillTabs" style="display:flex;flex-wrap:wrap;gap:5px;margin:10px 0"></div><div id="pfSkillList"></div><button class="btn primary full" id="pfSkillNext" style="margin-top:12px">기술 장착 완료 · 노력치 설정</button><button class="btn full" id="pfSkillBack" style="margin-top:7px">클래스 설정으로 돌아가기</button>`);
- const tabs=$("pfSkillTabs"),list=$("pfSkillList");
+ pfEnsureDraftEVs();let activeId=v24DraftSix[0],activeForm="male";
+ v24DraftSix.forEach(id=>{
+  if(id==="francesca"){
+   const v=pfDraftSkills[id];
+   pfDraftSkills[id]={
+    male:pfNormalizeSkillLoadout(id,v&&!Array.isArray(v)?v.male:[], "male"),
+    female:pfNormalizeSkillLoadout(id,v&&!Array.isArray(v)?v.female:[], "female")
+   };
+  }else pfDraftSkills[id]=pfNormalizeSkillLoadout(id,pfDraftSkills[id]);
+ });
+ openSystemModal(`<h2>SKILL LOADOUT · 기술 장착</h2><p>각 캐릭터마다 기술을 정확히 4개 선택해. 프랑수아/프란체스카는 남성 폼과 여성 폼의 기술을 각각 따로 설정해야 해.</p><div id="pfSkillTabs" style="display:flex;flex-wrap:wrap;gap:5px;margin:10px 0"></div><div id="pfSkillFormTabs" style="display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px"></div><div id="pfSkillList"></div><button class="btn primary full" id="pfSkillNext" style="margin-top:12px">기술 장착 완료 · 노력치 설정</button><button class="btn full" id="pfSkillBack" style="margin-top:7px">클래스 설정으로 돌아가기</button>`);
+ const tabs=$("pfSkillTabs"),formTabs=$("pfSkillFormTabs"),list=$("pfSkillList");
  function draw(){
-  tabs.innerHTML="";v24DraftSix.forEach(id=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=DATA[id].name+(id===activeId?" ✓":"");b.style.cssText="font-size:10px;padding:7px 9px;"+(id===activeId?"border:2px solid #5cdeed;background:#23445a":"");b.onclick=()=>{activeId=id;draw();};tabs.appendChild(b);});
-  const selected=pfDraftSkills[activeId],available=pfAvailableMoves(activeId);
-  list.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin:7px 0 10px"><b>${pfEscape(DATA[activeId].name)} · 기술 선택</b><b style="color:${selected.length===4?"#8ee6c1":"#f0d28a"}">${selected.length}/4</b></div><div style="display:grid;gap:6px">${available.map(m=>{const on=selected.includes(m.id);return `<button type="button" data-skill="${pfEscape(m.id)}" style="text-align:left;padding:10px;border-radius:9px;border:1px solid ${on?"#62d8d0":"#40536d"};background:${on?"#1d4650":"#0d1a2b"};color:#eef5ff"><div style="display:flex;justify-content:space-between;gap:8px"><b>${pfEscape(m.name)}</b><b>${on?"✓":"＋"}</b></div><small style="display:block;color:${pfClassSkillForMove(m)?"#f0cf86":"#a9bfd8"};margin-top:4px">${pfSkillOriginLabel(m)} · ${m.type==="status"?"변화":""}${m.type!=="status"?`${m.type==="physical"?"물리":"특수"} · 위력 ${m.power} · 명중 ${m.accuracy}%`:""} · PP ${m.pp===null?"미정":m.pp} · 우선도 ${m.priority}</small><small style="display:block;color:#c2d1e4;margin-top:4px">${pfEscape(m.desc)}</small></button>`;}).join("")}</div>`;
-  list.querySelectorAll("[data-skill]").forEach(b=>b.onclick=()=>{const id=b.dataset.skill,arr=pfDraftSkills[activeId];if(arr.includes(id)){pfDraftSkills[activeId]=arr.filter(x=>x!==id);}else if(arr.length<4){arr.push(id);}else{alert("기술은 캐릭터마다 정확히 4개까지 장착할 수 있어.");}draw();});
+  tabs.innerHTML="";v24DraftSix.forEach(id=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=DATA[id].name+(id===activeId?" ✓":"");b.style.cssText="font-size:10px;padding:7px 9px;"+(id===activeId?"border:2px solid #5cdeed;background:#23445a":"");b.onclick=()=>{activeId=id;activeForm="male";draw();};tabs.appendChild(b);});
+  formTabs.innerHTML="";
+  if(activeId==="francesca"){
+   ["male","female"].forEach(form=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=(form==="male"?"남성 폼":"여성 폼")+(form===activeForm?" ✓":"");b.style.cssText="font-size:11px;padding:8px 12px;"+(form===activeForm?"border:2px solid #d2a7ff;background:#48315f":"");b.onclick=()=>{activeForm=form;draw();};formTabs.appendChild(b);});
+  }
+  const selected=activeId==="francesca"?pfDraftSkills[activeId][activeForm]:pfDraftSkills[activeId];
+  const available=pfAvailableMoves(activeId,activeId==="francesca"?activeForm:null);
+  list.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin:7px 0 10px"><b>${pfEscape(DATA[activeId].name)}${activeId==="francesca"?" · "+(activeForm==="male"?"남성 폼":"여성 폼"):""} · 기술 선택</b><b style="color:${selected.length===4?"#8ee6c1":"#f0d28a"}">${selected.length}/4</b></div><div style="display:grid;gap:6px">${available.map(m=>{const on=selected.includes(m.id);return `<button type="button" data-skill="${pfEscape(m.id)}" style="text-align:left;padding:10px;border-radius:9px;border:1px solid ${on?"#62d8d0":"#40536d"};background:${on?"#1d4650":"#0d1a2b"};color:#eef5ff"><div style="display:flex;justify-content:space-between;gap:8px"><b>${pfEscape(m.name)}</b><b>${on?"✓":"＋"}</b></div><small style="display:block;color:${pfClassSkillForMove(m)?"#f0cf86":"#a9bfd8"};margin-top:4px">${pfSkillOriginLabel(m)} · ${m.type==="status"?"변화":m.type==="special"?"특수":"물리"}${m.type!=="status"?` · 위력 ${m.power||"특수효과"} · 명중 ${m.accuracy}%`:""} · PP ${m.pp===null?"미정":m.pp} · 우선도 ${m.priority}</small><small style="display:block;color:#c2d1e4;margin-top:4px">${pfEscape(m.desc)}</small></button>`;}).join("")}</div>`;
+  list.querySelectorAll("[data-skill]").forEach(b=>b.onclick=()=>{const id=b.dataset.skill,arr=activeId==="francesca"?pfDraftSkills[activeId][activeForm]:pfDraftSkills[activeId];if(arr.includes(id)){if(activeId==="francesca")pfDraftSkills[activeId][activeForm]=arr.filter(x=>x!==id);else pfDraftSkills[activeId]=arr.filter(x=>x!==id);}else if(arr.length<4){arr.push(id);}else{alert("기술은 폼마다 정확히 4개까지 장착할 수 있어.");}draw();});
  }
  draw();
- $("pfSkillNext").onclick=()=>{if(!v24DraftSix.every(id=>(pfDraftSkills[id]||[]).length===4)){alert("모든 캐릭터의 기술을 4개씩 선택해 줘.");return;}pfRenderEVEditor();};
+ $("pfSkillNext").onclick=()=>{
+  const complete=v24DraftSix.every(id=>id==="francesca"?
+   ["male","female"].every(form=>(pfDraftSkills[id]?.[form]||[]).length===4):
+   (pfDraftSkills[id]||[]).length===4);
+  if(!complete){alert("모든 캐릭터의 기술을 4개씩 선택해 줘. 프랑수아/프란체스카는 남성·여성 폼 모두 4개씩 필요해.");return;}
+  pfRenderEVEditor();
+ };
  $("pfSkillBack").onclick=v24RenderClassPicker;
 }
 function pfRenderEVEditor(){
@@ -6699,7 +6871,7 @@ function pfRenderEVEditor(){
  }
  function drawEditor(){
   const ev=pfDraftEVs[activeId],total=pfEVTotal(ev),remain=Math.max(0,66-total);
-  const equippedMoves=pfNormalizeSkillLoadout(activeId,pfDraftSkills[activeId]).map(moveId=>pfAvailableMoves(activeId).find(m=>m.id===moveId)).filter(Boolean);
+  const equippedMoves=(activeId==="francesca"?pfNormalizeSkillLoadout(activeId,pfDraftSkills[activeId]?.male,"male"):pfNormalizeSkillLoadout(activeId,pfDraftSkills[activeId])).map(moveId=>pfAvailableMoves(activeId,activeId==="francesca"?"male":null).find(m=>m.id===moveId)).filter(Boolean);
   editor.innerHTML=`<div style="padding:11px;border:1px solid #40536d;border-radius:10px;background:#0d1a2b">
    <div style="display:flex;justify-content:space-between"><b>${pfEscape(DATA[activeId].name)}</b><b id="pfEVTotalLabel" style="color:${remain===0?"#8ee6c1":"#f0d28a"}">${total} / 66</b></div>
    <div style="height:7px;border-radius:9px;background:#26384e;overflow:hidden;margin:8px 0 12px"><div id="pfEVTotalBar" style="height:100%;width:${total/66*100}%;background:#67d8bd"></div></div>
@@ -6800,9 +6972,14 @@ v24RenderClassPicker=function(){
 };
 function pfShowPartyDetails(p){
  const members=(p.members||[]).map((id,index)=>{
-  const cls=(p.classes||{})[id]||"미설정",ev=pfNormalizeEV((p.evs||{})[id]||pfZeroEV()),skills=pfNormalizeSkillLoadout(id,(p.skills||{})[id]);
-  const moves=pfAvailableMoves(id).filter(m=>skills.includes(m.id)),itemId=(p.items||{})[id],item=itemId&&PF_ITEMS[itemId];
-  return `<div style="padding:11px;margin:8px 0;border:1px solid #40536d;border-radius:9px;background:#0d1a2b"><div style="display:flex;justify-content:space-between;gap:8px"><b>${index+1}. ${pfEscape(DATA[id].name)}</b><b style="color:#8ee6c1">${pfEscape(cls)}</b></div><div style="margin-top:7px;font-size:10px;color:#b9cce4;line-height:1.7"><b>도구</b> · ${item?pfEscape(item.name):"없음"}<br><b>노력치</b> · ${PF_EV_KEYS.map(k=>`${PF_EV_LABELS[k]} ${ev[k]}`).join(" / ")}<br><b>장착 기술</b><br>${moves.length?moves.map((m,i)=>`${i+1}. ${pfEscape(m.name)} (${pfSkillOriginLabel(m)} · ${m.type==="status"?"변화":m.type==="physical"?"물리":"특수"}${m.power?" · 위력 "+m.power:""} · PP ${m.pp??"-"})`).join("<br>"):"기술 정보 없음"}</div></div>`;
+  const cls=(p.classes||{})[id]||"미설정",ev=pfNormalizeEV((p.evs||{})[id]||pfZeroEV()),savedSkills=(p.skills||{})[id],itemId=(p.items||{})[id],item=itemId&&PF_ITEMS[itemId];
+  const renderMoves=(form=null)=>{
+   const skills=id==="francesca"?pfNormalizeSkillLoadout(id,savedSkills&&!Array.isArray(savedSkills)?savedSkills[form]:[],form):pfNormalizeSkillLoadout(id,savedSkills);
+   const moves=pfAvailableMoves(id,form).filter(m=>skills.includes(m.id));
+   return moves.map((m,i)=>`${i+1}. ${pfEscape(m.name)} (${pfSkillOriginLabel(m)} · ${m.type==="status"?"변화":m.type==="physical"?"물리":"특수"}${m.power?" · 위력 "+m.power:""} · PP ${m.pp??"-"})`).join("<br>");
+  };
+  const skillHtml=id==="francesca"?"<b>남성 폼 기술</b><br>"+renderMoves("male")+"<br><b>여성 폼 기술</b><br>"+renderMoves("female"): "<b>장착 기술</b><br>"+renderMoves();
+  return `<div style="padding:11px;margin:8px 0;border:1px solid #40536d;border-radius:9px;background:#0d1a2b"><div style="display:flex;justify-content:space-between;gap:8px"><b>${index+1}. ${pfEscape(DATA[id].name)}</b><b style="color:#8ee6c1">${pfEscape(cls)}</b></div><div style="margin-top:7px;font-size:10px;color:#b9cce4;line-height:1.7"><b>도구</b> · ${item?pfEscape(item.name):"없음"}<br><b>노력치</b> · ${PF_EV_KEYS.map(k=>`${PF_EV_LABELS[k]} ${ev[k]}`).join(" / ")}<br>${skillHtml}</div></div>`;
  }).join("");
  openSystemModal(`<h2>PARTY PREVIEW · ${pfEscape(p.name||"저장 파티")}</h2><p>이 파티를 저장할 때 선택한 캐릭터와 클래스, 노력치, 장착 기술, 도구야.</p>${members}<button class="btn primary full" id="pfPreviewClose">닫기</button>`);
  $("pfPreviewClose").onclick=pfOpenSavedPartyChooser;
@@ -6933,7 +7110,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.43.1";
+const PF_BUILD_VERSION="v0.44.0";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -7350,7 +7527,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='FATE <span>GRAND</span><br><em>OPERATION</em>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.43.1';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.0';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
