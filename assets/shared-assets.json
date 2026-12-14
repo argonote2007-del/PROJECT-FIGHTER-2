@@ -1,5 +1,5 @@
 {
-  "version": 1796811108083,
+  "version": 1797261306032,
   "art": {
     "gilgamesh": {
       "path": "assets/shared/art/gilgamesh.png",
@@ -36,6 +36,14 @@
     "senjiMuramasa": {
       "path": "assets/shared/art/senjiMuramasa.png",
       "name": "센지 무라마사 · 일반 일러스트"
+    },
+    "francesca": {
+      "path": "assets/shared/art/francesca.jpg",
+      "name": "프랑수아 / 프란체스카 프렐라티 · 일반 일러스트"
+    },
+    "francesca__transform": {
+      "path": "assets/shared/art-transform/francesca.jpg",
+      "name": "프랑수아 / 프란체스카 프렐라티 · 변신 일러스트"
     },
     "asta": {
       "path": "assets/shared/art/asta.png",
