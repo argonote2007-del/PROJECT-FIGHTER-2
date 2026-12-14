@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fate Grand Operation</title>
+<title>Fate Grand Operation · v0.44.5</title>
 <meta name="apple-mobile-web-app-title" content="Fate Grand Operation">
 <link rel="apple-touch-icon" href="./icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -350,7 +350,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.44.1 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.44.5 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -482,7 +482,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.1 · MURAMASA & SHIELD UI</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.5 · FIGHTER FORM CONTROL FIX</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -3080,7 +3080,7 @@ function renderBattle(){
   if(box.dataset.id!==f.id||box.dataset.artState!==artStateKey||box.dataset.artVersion!==currentArtVersion){
    const portraitArg=artState.mode==="form"?currentForm:artState.mode==="transform";
    // 일러스트만 교체하고 전투 조작 버튼은 DOM에서 유지해 깜빡이거나 사라지지 않게 한다.
-   const persistentControls=Array.from(box.querySelectorAll(":scope > .v24SwitchIcon, :scope > .v44FormBtn"));
+   const persistentControls=Array.from(box.querySelectorAll(":scope > .v24SwitchIcon"));
    box.innerHTML=portrait(f.id,portraitArg);
    persistentControls.forEach(control=>box.appendChild(control));
    box.dataset.id=f.id;
@@ -6477,10 +6477,23 @@ function v24RenderSwitchIcon(){
  let transformButton=artBox.querySelector(".v29TransformBtn");
  let nahatPanel=artBox.querySelector(".nahatFormPanel");
  const transformConfig=DATA[f.id]?.transform;
- let francescaButton=artBox.querySelector(".v44FormBtn");
+ // 프란체스카 버튼은 일러스트 컨테이너 바깥(.playerLeft)에 둔다.
+ // renderBattle이 playerArt.innerHTML을 갱신해도 버튼 DOM 자체가 삭제되지 않는다.
+ const playerLeft=artBox.parentElement;
+ if(playerLeft)playerLeft.style.position="relative";
+ let francescaButton=playerLeft&&playerLeft.querySelector("#v44FormBtnPersistent");
  if(f.id==="francesca"){
-  if(!francescaButton){francescaButton=document.createElement("button");francescaButton.type="button";francescaButton.className="v29TransformBtn v44FormBtn";francescaButton.style.bottom="88px";francescaButton.onclick=v44ToggleFrancescaForm;artBox.appendChild(francescaButton);}
+  if(!francescaButton){
+   francescaButton=document.createElement("button");
+   francescaButton.type="button";
+   francescaButton.id="v44FormBtnPersistent";
+   francescaButton.className="v29TransformBtn v44FormBtn";
+   francescaButton.style.cssText="position:absolute;right:8px;bottom:14px;z-index:40;min-width:112px;min-height:34px;padding:6px 9px;border:1px solid #73d9e8;border-radius:8px;background:linear-gradient(145deg,#17394aee,#0b1725ee);color:#bff8ff;font-size:10px;font-weight:1000;box-shadow:0 3px 10px #0009;";
+   francescaButton.onclick=v44ToggleFrancescaForm;
+   playerLeft.appendChild(francescaButton);
+  }
   francescaButton.textContent=(f.form==="female"?"♀ 여성 폼 → 남성 폼":"♂ 남성 폼 → 여성 폼");
+  // 버튼은 항상 화면에 남겨두고, 전환할 수 없는 순간에만 비활성화한다.
   francescaButton.disabled=busy||battle.phase!=="select";
  }else if(francescaButton)francescaButton.remove();
  if(f.id==="nahat"){
@@ -7196,7 +7209,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.44.2";
+const PF_BUILD_VERSION="v0.44.5";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -7627,7 +7640,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='FATE <span>GRAND</span><br><em>OPERATION</em>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.1';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.5';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
