@@ -3079,7 +3079,10 @@ function renderBattle(){
   const artStateKey=artState.mode+":"+currentForm;
   if(box.dataset.id!==f.id||box.dataset.artState!==artStateKey||box.dataset.artVersion!==currentArtVersion){
    const portraitArg=artState.mode==="form"?currentForm:artState.mode==="transform";
+   // 일러스트만 교체하고 전투 조작 버튼은 DOM에서 유지해 깜빡이거나 사라지지 않게 한다.
+   const persistentControls=Array.from(box.querySelectorAll(":scope > .v24SwitchIcon, :scope > .v44FormBtn"));
    box.innerHTML=portrait(f.id,portraitArg);
+   persistentControls.forEach(control=>box.appendChild(control));
    box.dataset.id=f.id;
    box.dataset.transformed=String(transformed);
    box.dataset.form=currentForm;
