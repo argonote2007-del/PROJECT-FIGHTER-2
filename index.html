@@ -298,7 +298,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 .onlineStatus{font-size:11px;line-height:1.6;color:#b9cce4;min-height:24px;white-space:pre-wrap}
 
 
-/* v0.44.0 — 캐릭터 교체 및 폼체인지 연출 */
+/* v0.44.2 — 공통 변신 일러스트 동기화 */
 .fighterFadeOut .portrait{animation:fighterVanish .34s ease-in forwards}
 .fighterFadeIn .portrait{animation:fighterAppear .42s cubic-bezier(.2,.8,.2,1) both}
 .fighterFormOut .portrait{animation:formVanish .25s ease-in forwards}
@@ -350,7 +350,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.44.0 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.44.1 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -482,7 +482,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.0 · MURAMASA & SHIELD UI</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.1 · MURAMASA & SHIELD UI</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -981,7 +981,7 @@ const CLASS_SHARED_MOVES={
  ]
 };
 
-/* v0.44.0 — PARTY EQUIPMENT */
+/* v0.44.1 — PARTY EQUIPMENT */
 const PF_ITEMS={
  guts_band:{id:"guts_band",name:"근성의 띠",type:"guts",description:"HP가 최대일 때 HP가 0이 되는 피해를 받으면 HP 1로 버틴다. 발동 후 소멸한다.",icon:"🎗️"},
  saber_piece:{id:"saber_piece",name:"세이버 피스",type:"classBoost",className:"세이버",multiplier:1.2,description:"세이버 클래스 기술의 위력이 1.2배가 된다.",icon:"🔷"},
@@ -2092,12 +2092,34 @@ async function restoreAssets(){
  }
 }
 
+function pfGetFighterArtState(f){
+ if(!f)return {id:"",mode:"normal",form:"",versionKey:""};
+ const id=f.id;
+ // 각 캐릭터별 폼 표현을 하나의 공통 규칙으로 정규화한다.
+ if(id==="francesca"){
+  const form=f.form||"male";
+  return {id,mode:form==="female"?"transform":"normal",form,versionKey:(form==="female"?"transform:":"normal:")+id};
+ }
+ if(id==="nahat"){
+  const form=f.transformForm||"";
+  const active=!!f.transformed&&!!form;
+  return {id,mode:active?"form":"normal",form:active?form:"",versionKey:active?"transform:nahat:"+form:"normal:nahat"};
+ }
+ const transformed=!!f.transformed;
+ return {id,mode:transformed?"transform":"normal",form:"",versionKey:(transformed?"transform:":"normal:")+id};
+}
+
 function portrait(id,transformed=false){
  const d=DATA[id];
  const form=typeof transformed==="string"?transformed:null;
- const src=form?(transformFormArt[id+":"+form]||transformArt[id]||art[id]):(transformed?(transformArt[id]||art[id]):art[id]);
+ let src=art[id];
+ if(form){
+  src=(transformFormArt[id+":"+form]||transformArt[id]||art[id]);
+ }else if(transformed){
+  src=transformArt[id]||art[id];
+ }
  return `<div class="portrait" style="--portraitColor:${d.color}">${
-  src?`<img src="${src}" alt="${d.name}${transformed?" · 변신":""}" draggable="false">`:
+  src?`<img src="${src}" alt="${d.name}${(form||transformed)?" · 변신":""}" draggable="false">`:
   `<div class="fallback">${id==="gilgamesh"?"王":id==="enkidu"?"鎖":id==="richard"?"♛":id==="merlin"?"✦":id==="emiya"?"弓":d.name[0]}</div>`
  }</div>`;
 }
@@ -2602,6 +2624,7 @@ function log(s){
  if(hiddenEnemy&&hiddenEnemy.id==="nahat"&&(Number(hiddenEnemy.nahatObscureTurns)||0)>0)return;
 
  battle.logs.push(s);
+ if(battle.logs.length>60)battle.logs.splice(0,battle.logs.length-60);
  $("log").textContent=battle.logs.slice(-18).join("\n");
  $("log").scrollTop=$("log").scrollHeight;
  // 피해량 이외의 전투 상태 변화는 중앙 자막에도 표시한다.
@@ -2688,8 +2711,16 @@ async function receiveOnlineTransformationEvent(event){
  await waitForOnlineAnimationStart(event.startAt);
  const guestF=active("player");
  const hostF=active("cpu");
- if(event.guestTransform&&guestF&&guestF.id===event.guestId){guestF.transformPending=true;guestF.pendingTransformForm=event.guestForm||null;applyTransformation(guestF,{silent:true});}
- if(event.hostTransform&&hostF&&hostF.id===event.hostId){hostF.transformPending=true;hostF.pendingTransformForm=event.hostForm||null;applyTransformation(hostF,{silent:true});}
+ if(event.guestTransform&&guestF&&guestF.id===event.guestId){
+  guestF.transformPending=true;guestF.pendingTransformForm=event.guestForm||null;
+  if(guestF.id==="francesca"&&event.guestForm){guestF.form=event.guestForm;guestF.transformPending=false;guestF.pendingTransformForm=null;}
+  else if(!guestF.transformed||guestF.id==="nahat")applyTransformation(guestF,{silent:true});
+ }
+ if(event.hostTransform&&hostF&&hostF.id===event.hostId){
+  hostF.transformPending=true;hostF.pendingTransformForm=event.hostForm||null;
+  if(hostF.id==="francesca"&&event.hostForm){hostF.form=event.hostForm;hostF.transformPending=false;hostF.pendingTransformForm=null;}
+  else if(!hostF.transformed||hostF.id==="nahat")applyTransformation(hostF,{silent:true});
+ }
  renderBattle();
  const node=document.getElementById("announcement");
  if(node)node.textContent=String(event.text||"변신 완료!");
@@ -2948,7 +2979,7 @@ function showGilgameshIntel(){
  const close=$("gilgameshIntelClose");if(close)close.onclick=closeSystemModal;
 }
 
-/* v0.44.0 — 전투 중 양측 클래스 상성 화살표 */
+/* v0.44.1 — 전투 중 양측 클래스 상성 화살표 */
 function pfRefreshClassMatchupArrow(boxId,f,side){
  const box=$(boxId);
  const arrow=box&&box.querySelector("[data-matchup-arrow]");
@@ -2984,20 +3015,39 @@ async function v44AnimateCharacterSwitch(side,changeActive){
  await delay(430);
  if(box)box.classList.remove("fighterFadeIn");
 }
+function v44SetFrancescaForm(f,next,options={}){
+ if(!f||f.id!=="francesca"||(next!=="male"&&next!=="female"))return false;
+ movesOf(f);
+ const old=f.form||"male";
+ if(old!==next&&Array.isArray(f.pp))f.formPP[old]=f.pp.slice();
+ if(options.formPP&&typeof options.formPP==="object"){
+  for(const form of ["male","female"]){
+   if(Array.isArray(options.formPP[form]))f.formPP[form]=options.formPP[form].slice();
+  }
+ }
+ f.form=next;
+ f.transformed=next==="female";
+ f.customMoves=f.formMoves[next];
+ f.pp=Array.isArray(options.pp)?options.pp.slice():(f.formPP[next]||f.formMoves[next].map(m=>m.pp===null?null:m.pp)).slice();
+ f._ppForm=next;
+ if(!options.silent&&old!==next)log(f.name+"이(가) "+(next==="female"?"여성":"남성")+" 폼으로 폼체인지했다. 행동을 소비하지 않는다.");
+ return old!==next;
+}
 async function v44ToggleFrancescaForm(){
  if(!battle||busy||battle.phase!=="select")return;
  const f=active("player");if(!f||f.id!=="francesca")return;
- const old=f.form||"male",next=old==="male"?"female":"male";
- movesOf(f);
+ const next=(f.form||"male")==="male"?"female":"male";
  const box=$("playerArt");
  busy=true;
  if(box){box.classList.remove("fighterFormIn");box.classList.add("fighterFormOut");}
  await delay(260);
- f.formPP[old]=f.pp.slice();
- f.form=next;f.transformed=next==="female";
- f.customMoves=f.formMoves[next];f.pp=(f.formPP[next]||f.formMoves[next].map(m=>m.pp===null?null:m.pp)).slice();f._ppForm=next;
- log(f.name+"이(가) "+(next==="female"?"여성":"남성")+" 폼으로 폼체인지했다. 행동을 소비하지 않는다.");
+ v44SetFrancescaForm(f,next);
  renderBattle();
+ // 게스트의 폼 변경은 별도 경로로 즉시 방장에게 전달한다.
+ // 방장은 변경된 전투 상태를 즉시 게스트에게 되돌려 양쪽 일러스트를 맞춘다.
+ if(window.onlineBattleActive&&(window.onlineRole==="guest"||window.onlineRole==="host")&&typeof window.onlinePublishFrancescaFormChange==="function"){
+  window.onlinePublishFrancescaFormChange(next,f.pp,f.formPP).catch(err=>console.error("프란체스카 폼 동기화 실패",err));
+ }
  if(box){box.classList.remove("fighterFormOut");box.classList.add("fighterFormIn");}
  await delay(390);
  if(box)box.classList.remove("fighterFormIn");
@@ -3022,22 +3072,26 @@ function renderBattle(){
 
  for(const [side,f] of [["player",p],["enemy",e]]){
   const box=$(side+"Art");
-  const transformed=!!f.transformed||(f.id==="francesca"&&f.form==="female");
-  const currentForm=f.id==="francesca"?(f.form||"male"):transformed&&f.id==="nahat"?(f.transformForm||""):"";
-  const artSlot=(transformed?"transform:":"normal:")+f.id+(f.id==="nahat"?":"+currentForm:"");
-  const currentArtVersion=String(artVersion[artSlot]||0);
-  if(box.dataset.id!==f.id||box.dataset.transformed!==String(transformed)||box.dataset.form!==currentForm||box.dataset.artVersion!==currentArtVersion){
-   box.innerHTML=portrait(f.id,transformed);
+  const artState=pfGetFighterArtState(f);
+  const transformed=artState.mode!=="normal";
+  const currentForm=artState.form;
+  const currentArtVersion=String(artVersion[artState.versionKey]||0);
+  const artStateKey=artState.mode+":"+currentForm;
+  if(box.dataset.id!==f.id||box.dataset.artState!==artStateKey||box.dataset.artVersion!==currentArtVersion){
+   const portraitArg=artState.mode==="form"?currentForm:artState.mode==="transform";
+   box.innerHTML=portrait(f.id,portraitArg);
    box.dataset.id=f.id;
    box.dataset.transformed=String(transformed);
    box.dataset.form=currentForm;
+   box.dataset.artState=artStateKey;
    box.dataset.artVersion=currentArtVersion;
   }
   box.classList.toggle("fainted",f.hp<=0);
   box.classList.toggle("spiritDive",transformed);
   box.classList.toggle("nahatUnite",transformed&&f.id==="nahat");
   box.removeAttribute("data-transform-label");
-  box.classList.toggle("hasTransformArt",!!(transformed&&(f.id==="nahat"?transformFormArt["nahat:"+currentForm]:transformArt[f.id])));
+  const hasTransformArt=artState.mode==="form"?!!(transformFormArt[f.id+":"+currentForm]||transformArt[f.id]):artState.mode==="transform"?!!transformArt[f.id]:false;
+  box.classList.toggle("hasTransformArt",hasTransformArt);
  }
 
  renderMoves();
@@ -3727,11 +3781,11 @@ function compareActions(a,b){
 const canvas=$("fxCanvas");
 const ctx=canvas.getContext("2d");
 
-let frameId=0,effectToken=0;
+let frameId=0,effectToken=0,lastFXFrame=0;
 
 function resizeCanvas(){
  const r=$("arena").getBoundingClientRect();
- const d=Math.min(window.devicePixelRatio||1,2);
+ const d=Math.min(window.devicePixelRatio||1,1.25);
 
  canvas.width=Math.max(1,Math.round(r.width*d));
  canvas.height=Math.max(1,Math.round(r.height*d));
@@ -3969,6 +4023,11 @@ async function playFX(side,user,m,hit,onImpact,durationOverride){
     resolve();
     return;
    }
+   if(now-lastFXFrame<25){
+    frameId=requestAnimationFrame(frame);
+    return;
+   }
+   lastFXFrame=now;
 
    const t=Math.min(1,(now-start)/duration);
 
@@ -5236,7 +5295,7 @@ async function playTurn(index,moveOverride){
   try{
    const allocation=p.id==="enkidu"?{atk:p.stats.atk,spd:p.stats.spd,allocatedAtk:p.allocatedAtk,allocatedSpd:p.allocatedSpd}:null;
    const transform=!!p.transformPending;
-   await window.onlineSubmitAction({turn:battle.turn,index,move:moveOverride||null,allocation,transform,transformForm:p.pendingTransformForm||null});
+   await window.onlineSubmitAction({turn:battle.turn,index,move:moveOverride||null,allocation,transform,transformForm:p.pendingTransformForm||null,francescaForm:p.id==="francesca"?(p.form||"male"):null,francescaPP:p.id==="francesca"?p.pp.slice():null,francescaFormPP:p.id==="francesca"?p.formPP:null});
    renderBattle();
    announce("행동 전송 완료 · 방장의 턴 처리를 기다리는 중...");
   }catch(err){busy=false;battle.phase="select";renderBattle();alert("행동 전송 실패: "+(err.message||err));}
@@ -5258,6 +5317,10 @@ async function playTurn(index,moveOverride){
    e.allocatedSpd=Number(remoteAction.allocation.allocatedSpd)||e.stats.spd;
   }
   if(remoteAction.transform){e.transformPending=true;e.pendingTransformForm=remoteAction.transformForm||null;}
+  if(e.id==="francesca"&&(remoteAction.francescaForm==="male"||remoteAction.francescaForm==="female")){
+   v44SetFrancescaForm(e,remoteAction.francescaForm,{silent:true,pp:remoteAction.francescaPP,formPP:remoteAction.francescaFormPP});
+   renderBattle();
+  }
   cpuChoice={index:Number.isInteger(remoteAction.index)?remoteAction.index:-1,move:remoteAction.move||null};
  }else{
   cpuChoice=v25PrepareCpuRichardAction(chooseCPUAction(e,p),e);
@@ -5762,7 +5825,7 @@ window.applyCloudPFAssets=async(data)=>{
    cacheBlob(meta.url,"art-transform:nahat:"+form);
   }else if(assetKey.endsWith("__transform")){
    const id=assetKey.slice(0,-11);
-   if(!DATA[id]||!DATA[id].transform)continue;
+   if(!DATA[id])continue;
    transformArt[id]=meta.url;
    artVersion["transform:"+id]=(artVersion["transform:"+id]||0)+1;
    cacheBlob(meta.url,"art-transform:"+id);
@@ -6311,7 +6374,11 @@ function v24BeginOnlineBattle(){
 // Firebase로 전송할 전투 상태. Set 자료형은 JSON 왕복이 가능하도록 배열로 변환한다.
 window.onlineGetBattleSnapshot=()=>{
  if(!battle)return null;
- return JSON.stringify(battle,(key,value)=>value instanceof Set?{__pfSet:[...value]}:value);
+ return JSON.stringify(battle,(key,value)=>{
+  if(value instanceof Set)return {__pfSet:[...value]};
+  if(key==="logs"&&Array.isArray(value))return value.slice(-18);
+  return value;
+ });
 };
 window.onlineApplyBattleState=(serialized)=>{
  try{
@@ -7074,6 +7141,15 @@ window.onlineSubmitAction=async(action)=>{
  if(!action||!Number.isInteger(action.turn))throw new Error("전송할 턴 정보가 올바르지 않아.");
  await set(ref(onlineDb,'roomIndex/'+currentRoomCode+'/actions/'+action.turn+'/guest'),{...action,submittedAt:Date.now(),uid:onlineUser.uid});
 };
+window.onlinePublishFrancescaFormChange=async(form,pp,formPP)=>{
+ if((currentRole!=="guest"&&currentRole!=="host")||!currentRoomCode||!onlineUser)return;
+ if(form!=="male"&&form!=="female")return;
+ await set(ref(onlineDb,'roomIndex/'+currentRoomCode+'/francescaForm/'+currentRole),{
+  form,pp:Array.isArray(pp)?pp.slice():[],
+  formPP:formPP&&typeof formPP==="object"?formPP:{},
+  uid:onlineUser.uid,updatedAt:Date.now()
+ });
+};
 window.onlineWaitForOpponentAction=(turn)=>new Promise((resolve,reject)=>{
  if(currentRole!=="host"||!currentRoomCode){reject(new Error("온라인 방장 연결이 없어."));return;}
  const actionRef=ref(onlineDb,'roomIndex/'+currentRoomCode+'/actions/'+turn+'/guest');
@@ -7110,7 +7186,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.44.0";
+const PF_BUILD_VERSION="v0.44.2";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -7313,6 +7389,20 @@ function listenRoom(code){
  const roomStops=[];
  const roomPath=key=>ref(onlineDb,'roomIndex/'+code+'/'+key);
  let roomGuestUid=null, roomPhase=null, opponentTeamValue=null, opponentLineupValue=null;
+ {
+  const remoteRole=currentRole==="host"?"guest":"host";
+  let lastFrancescaFormUpdate=0;
+  roomStops.push(onValue(roomPath("francescaForm/"+remoteRole),snap=>{
+   const value=snap.val();
+   if(!value||!value.updatedAt||value.updatedAt===lastFrancescaFormUpdate||!battle)return;
+   lastFrancescaFormUpdate=value.updatedAt;
+   const remoteTeam=battle.cpu&&Array.isArray(battle.cpu.team)?battle.cpu.team:[];
+   const remoteF=remoteTeam.find(f=>f&&f.id==="francesca");
+   if(!remoteF||(value.form!=="male"&&value.form!=="female"))return;
+   v44SetFrancescaForm(remoteF,value.form,{silent:true,pp:value.pp,formPP:value.formPP});
+   renderBattle();
+  }));
+ }
  const renderRoomStatus=()=>{
   if(roomGuestUid){
    el('onlineRoomStatus').textContent='상대 플레이어 참가 완료!\n두 기기가 연결됐어.';
@@ -7527,7 +7617,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='FATE <span>GRAND</span><br><em>OPERATION</em>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.0';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.1';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
