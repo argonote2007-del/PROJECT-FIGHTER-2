@@ -6447,22 +6447,29 @@ function v24BeginBattle(){
 const __v24RenderBattle=renderBattle;
 function v24RenderSwitchIcon(){
  const artBox=$("playerArt");
- if(!artBox||!battle||battle.mode!=="team")return;
+ if(!artBox||!battle)return;
  let button=artBox.querySelector(".v24SwitchIcon");
- if(!button){
-  button=document.createElement("button");
-  button.type="button";
-  button.className="v24SwitchIcon";
-  button.textContent="↻";
-  button.setAttribute("aria-label","캐릭터 교체");
-  button.title="캐릭터 교체";
-  button.onclick=v24ShowSwitchPicker;
-  artBox.appendChild(button);
+ if(battle.mode==="team"){
+  if(!button){
+   button=document.createElement("button");
+   button.type="button";
+   button.className="v24SwitchIcon";
+   button.textContent="↻";
+   button.setAttribute("aria-label","캐릭터 교체");
+   button.title="캐릭터 교체";
+   button.onclick=v24ShowSwitchPicker;
+   artBox.appendChild(button);
+  }
+  const teamPlayer=battle.player;
+  const f=active("player");
+  const hasReserve=!!teamPlayer&&teamPlayer.team.some((x,i)=>i!==teamPlayer.activeIndex&&x.hp>0);
+  button.disabled=busy||battle.phase!=="select"||!hasReserve||!f||f.switchLock>0||f.nahatSwitchLocked;
+  button.title=f&&f.switchLock>0?"교체 봉쇄 중":hasReserve?"캐릭터 교체 · 행동 소비":"교체할 캐릭터 없음";
+ }else if(button){
+  button.remove();
  }
  const f=active("player");
- const hasReserve=battle.player.team.some((x,i)=>i!==battle.player.activeIndex&&x.hp>0);
- button.disabled=busy||battle.phase!=="select"||!hasReserve||f.switchLock>0||f.nahatSwitchLocked;
- button.title=f.switchLock>0?"교체 봉쇄 중":hasReserve?"캐릭터 교체 · 행동 소비":"교체할 캐릭터 없음";
+ if(!f)return;
 
  let transformButton=artBox.querySelector(".v29TransformBtn");
  let nahatPanel=artBox.querySelector(".nahatFormPanel");
