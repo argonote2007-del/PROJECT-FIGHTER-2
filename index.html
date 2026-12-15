@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fate Grand Operation · v0.44.5</title>
+<title>Fate Grand Operation · v0.44.8</title>
 <meta name="apple-mobile-web-app-title" content="Fate Grand Operation">
 <link rel="apple-touch-icon" href="./icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -350,7 +350,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.44.5 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.44.8 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -482,7 +482,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.5 · FIGHTER FORM CONTROL FIX</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.8 · FIGHTER FORM CONTROL FIX</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -4096,10 +4096,10 @@ async function playOnlineFX(side,user,m,hit,onImpact){
  const showHostFXDiag=(message,isError=false)=>{
   const node=document.getElementById("pfBuildDiag");
   if(node){
-   node.textContent="BUILD v0.30.2 · HOST · "+message;
+   node.textContent="BUILD v0.44.8 · HOST · "+message;
    node.style.color=isError?"#ff8d9d":"#aee3f0";
   }
-  console.log("[PF v0.30.2]",message);
+  console.log("[PF v0.44.8]",message);
  };
  const isOnlineHost=!!window.onlineBattleActive&&window.onlineRole==="host";
  const hasPublisher=typeof window.onlinePublishAnimationStart==="function";
@@ -4116,7 +4116,7 @@ async function playOnlineFX(side,user,m,hit,onImpact){
   event=await window.onlinePublishAnimationStart({
    turn:battle.turn,side,attackerId:user.id,move:m,hit:!!hit,obscured:obscureForOpponent,
    duration:fast?(isUltimate(m)?480:300):(isUltimate(m)?950:620),
-   startAt:Date.now()+(Number(window.onlineServerTimeOffset)||0)+1800
+   startAt:Date.now()+(Number(window.onlineServerTimeOffset)||0)+350
   });
  }catch(err){
   const message="이벤트 전송 실패 · "+String(err&&err.message?err.message:err);
@@ -4130,10 +4130,20 @@ async function playOnlineFX(side,user,m,hit,onImpact){
   if(onImpact)impact=await onImpact();
   try{
    const impactPacket={...(impact||{})};
-   if(typeof window.onlineGetBattleSnapshot==="function")
+   if(typeof window.onlineCreateBattleImpactPatch==="function"){
+    const patch=window.onlineCreateBattleImpactPatch();
+    if(patch)impactPacket.battlePatch=patch;
+   }
+   // 구버전/패치 생성 실패 상황에 대비해 전체 상태를 최후 수단으로 유지한다.
+   if(!impactPacket.battlePatch&&typeof window.onlineGetBattleSnapshot==="function")
     impactPacket.battleState=window.onlineGetBattleSnapshot();
    await window.onlinePublishAnimationImpact(event.id,impactPacket);
-  }catch(err){console.warn("온라인 피해 연출 정보 전송 실패",err);}
+  }catch(err){
+   console.warn("온라인 피해 연출 정보 전송 실패",err);
+   // 변경분 전송이 실패하면 다음 패치의 기준을 폐기하고 전체 상태를 재전송한다.
+   onlineLastPublishedNormalizedState=null;
+   try{if(typeof window.onlinePublishBattleState==="function")await window.onlinePublishBattleState();}catch(syncErr){console.warn("온라인 상태 복구 전송 실패",syncErr);}
+  }
  });
  try{await window.onlineWaitForAnimationAck(event.id);}
  catch(err){console.warn("게스트 연출 확인 대기 종료",err);}
@@ -6383,6 +6393,75 @@ window.onlineGetBattleSnapshot=()=>{
   return value;
  });
 };
+// 온라인 동기화용 상태는 게스트 관점(player/cpu)을 기준으로 정규화한다.
+// 공격 적중 시 전체 상태 대신 바뀐 경로만 전송해 Firebase 트래픽을 줄인다.
+let onlineLastPublishedNormalizedState=null;
+function onlineNormalizeHostState(serialized){
+ const state=typeof serialized==="string"?JSON.parse(serialized):JSON.parse(JSON.stringify(serialized));
+ if(!state||!state.player||!state.cpu)return null;
+ const own=state.player;state.player=state.cpu;state.cpu=own;
+ if(state.field&&state.field.ownerSide)state.field.ownerSide=state.field.ownerSide==="player"?"cpu":"player";
+ return state;
+}
+function onlineBuildStatePatch(previous,next,path=[],ops=[]){
+ if(previous===next)return ops;
+ const prevObject=previous&&typeof previous==="object";
+ const nextObject=next&&typeof next==="object";
+ if(Array.isArray(previous)&&Array.isArray(next)){
+  const isAppend=next.length>=previous.length&&previous.every((value,index)=>JSON.stringify(value)===JSON.stringify(next[index]));
+  if(isAppend){if(next.length>previous.length)ops.push({op:"append",path,value:next.slice(previous.length)});}
+  else if(JSON.stringify(previous)!==JSON.stringify(next))ops.push({op:"set",path,value:next});
+ }else if(prevObject&&nextObject&&!Array.isArray(previous)&&!Array.isArray(next)){
+  const keys=new Set([...Object.keys(previous),...Object.keys(next)]);
+  for(const key of keys){
+   const childPath=path.concat(key);
+   if(!Object.prototype.hasOwnProperty.call(next,key))ops.push({op:"delete",path:childPath});
+   else if(!Object.prototype.hasOwnProperty.call(previous,key))ops.push({op:"set",path:childPath,value:next[key]});
+   else onlineBuildStatePatch(previous[key],next[key],childPath,ops);
+  }
+ }else if(JSON.stringify(previous)!==JSON.stringify(next))ops.push({op:"set",path,value:next});
+ return ops;
+}
+window.onlineCreateBattleImpactPatch=()=>{
+ const serialized=window.onlineGetBattleSnapshot();
+ if(!serialized)return null;
+ const normalized=onlineNormalizeHostState(serialized);
+ if(!normalized)return null;
+ const previous=onlineLastPublishedNormalizedState;
+ const patch=previous?onlineBuildStatePatch(previous,normalized):null;
+ onlineLastPublishedNormalizedState=normalized;
+ return previous?{kind:"patch",ops:patch}:{kind:"full",state:normalized};
+};
+window.onlineApplyBattleImpactPatch=(payload)=>{
+ try{
+  if(!payload)return false;
+  let state;
+  if(payload.kind==="full")state=payload.state;
+  else{
+   if(payload.kind!=="patch"||!Array.isArray(payload.ops)||!battle)return false;
+   state=JSON.parse(window.onlineGetBattleSnapshot());
+   for(const item of payload.ops){
+    if(!item||!Array.isArray(item.path)||!item.path.length)continue;
+    let parent=state;
+    for(let i=0;i<item.path.length-1;i++){
+     const key=item.path[i];
+     if(!parent||typeof parent!=="object")throw new Error("잘못된 동기화 경로");
+     if(!parent[key]||typeof parent[key]!=="object")parent[key]={};
+     parent=parent[key];
+    }
+    const key=item.path[item.path.length-1];
+    if(item.op==="delete")delete parent[key];
+    else if(item.op==="set")parent[key]=item.value;
+    else if(item.op==="append"&&Array.isArray(parent[key])&&Array.isArray(item.value))parent[key].push(...item.value);
+   }
+  }
+  if(!state||!state.player||!state.cpu)return false;
+  const restored=JSON.parse(JSON.stringify(state),(key,value)=>value&&Array.isArray(value.__pfSet)?new Set(value.__pfSet):value);
+  battle=restored;
+  renderBattle();
+  return true;
+ }catch(err){console.error("온라인 전투 변경분 적용 실패",err);return false;}
+};
 window.onlineApplyBattleState=(serialized)=>{
  try{
   const incoming=typeof serialized==="string"?JSON.parse(serialized):serialized;
@@ -7183,6 +7262,7 @@ window.onlineWaitForOpponentAction=(turn)=>new Promise((resolve,reject)=>{
 window.onlinePublishBattleState=async()=>{
  if(currentRole!=="host"||!currentRoomCode||!onlineUser||typeof window.onlineGetBattleSnapshot!=="function")return;
  const state=window.onlineGetBattleSnapshot();if(!state)return;
+ try{onlineLastPublishedNormalizedState=onlineNormalizeHostState(state);}catch(err){console.warn("온라인 기준 상태 생성 실패",err);}
  onlineStateRevision=Math.max(Date.now(),onlineStateRevision+1);
  await set(ref(onlineDb,'roomIndex/'+currentRoomCode+'/battleState'),{revision:onlineStateRevision,state,updatedAt:Date.now()});
 };
@@ -7209,7 +7289,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.44.5";
+const PF_BUILD_VERSION="v0.44.8";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -7238,21 +7318,23 @@ window.onlinePublishAnimationImpact=async(id,impact)=>{
  await update(ref(onlineDb,'roomIndex/'+currentRoomCode+'/animation'),{phase:"impact",impact:impact||{},impactAt:Date.now()});
  pfDiag("피해 정보 전송 완료");
 };
+// 게스트 확인 응답을 기다리되, 연결 지연 시 최대 5.5초 후 전투 진행을 복구한다.
 window.onlineWaitForAnimationAck=(id)=>new Promise(resolve=>{
  if(currentRole!=="host"||!currentRoomCode){resolve();return;}
  const ackRef=ref(onlineDb,'roomIndex/'+currentRoomCode+'/animationAcks/'+id+'/guest');
  let finished=false,stop=null;
  const finish=()=>{if(finished)return;finished=true;if(stop)stop();resolve();};
  stop=onValue(ackRef,snap=>{if(snap.exists())finish();},()=>finish());
- setTimeout(finish,18000);
+ setTimeout(finish,5500);
 });
+// 피해 패킷이 늦게 도착해도 게스트 전투가 무한 대기하지 않도록 제한한다.
 window.onlineWaitForAnimationImpact=(id)=>new Promise(resolve=>{
  const current=window.__pfCurrentAnimation;
  if(current&&current.id===id&&current.impact){resolve(current.impact);return;}
  let settled=false;
  const done=value=>{if(settled)return;settled=true;guestImpactWaiters.delete(id);resolve(value||null);};
  guestImpactWaiters.set(id,done);
- setTimeout(()=>done(null),12000);
+ setTimeout(()=>done(null),6500);
 });
 window.onlineReceiveAnimationEvent=(event)=>{
  if(currentRole!=="guest"||!event||!event.id)return;
@@ -7270,7 +7352,7 @@ window.onlineReceiveAnimationEvent=(event)=>{
    pfDiag("공격 캐릭터 탐색 중");
    const mirrorSide=event.side==="player"?"cpu":"player";
    let attacker=null;
-   const findUntil=Date.now()+5000;
+   const findUntil=Date.now()+3000;
    while(Date.now()<findUntil){
     const candidate=active(mirrorSide);
     if(candidate&&candidate.id===event.attackerId){attacker=candidate;break;}
@@ -7282,8 +7364,9 @@ window.onlineReceiveAnimationEvent=(event)=>{
    if(event.obscured){
     const impact=await window.onlineWaitForAnimationImpact(event.id);
     if(impact){
-     if(impact.battleState&&typeof window.onlineApplyBattleImpactState==="function")
-      window.onlineApplyBattleImpactState(impact.battleState);
+     if(impact.battlePatch&&typeof window.onlineApplyBattleImpactPatch==="function"){
+      if(!window.onlineApplyBattleImpactPatch(impact.battlePatch)&&impact.battleState&&typeof window.onlineApplyBattleImpactState==="function")window.onlineApplyBattleImpactState(impact.battleState);
+     }else if(impact.battleState&&typeof window.onlineApplyBattleImpactState==="function")window.onlineApplyBattleImpactState(impact.battleState);
      if(Number(impact.damage)>0){
       damageFloat("player",Number(impact.damage),impact.color||"#ffffff");
       sound(130,.15,"sawtooth");
@@ -7293,8 +7376,9 @@ window.onlineReceiveAnimationEvent=(event)=>{
     await playFX(mirrorSide,attacker,event.move,!!event.hit,async()=>{
      const impact=await window.onlineWaitForAnimationImpact(event.id);
      if(!impact)return;
-     if(impact.battleState&&typeof window.onlineApplyBattleImpactState==="function")
-      window.onlineApplyBattleImpactState(impact.battleState);
+     if(impact.battlePatch&&typeof window.onlineApplyBattleImpactPatch==="function"){
+      if(!window.onlineApplyBattleImpactPatch(impact.battlePatch)&&impact.battleState&&typeof window.onlineApplyBattleImpactState==="function")window.onlineApplyBattleImpactState(impact.battleState);
+     }else if(impact.battleState&&typeof window.onlineApplyBattleImpactState==="function")window.onlineApplyBattleImpactState(impact.battleState);
      if(event.move&&event.move.type!=="status"&&Number(impact.damage)>0){
       const targetSide=mirrorSide==="player"?"cpu":"player";
       damageFloat(targetSide,Number(impact.damage),impact.color||"#ffffff");
@@ -7640,7 +7724,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='FATE <span>GRAND</span><br><em>OPERATION</em>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.5';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.8';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
