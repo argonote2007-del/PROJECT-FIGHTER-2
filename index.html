@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fate Grand Operation · v0.44.8</title>
+<title>Fate Grand Operation · v0.44.9</title>
 <meta name="apple-mobile-web-app-title" content="Fate Grand Operation">
 <link rel="apple-touch-icon" href="./icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -350,7 +350,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.44.8 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.44.9 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -482,7 +482,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.8 · FIGHTER FORM CONTROL FIX</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.9 · FIGHTER FORM CONTROL FIX</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -1244,11 +1244,19 @@ function movesOf(f){
    }
    if(!Array.isArray(f.formPP[form]))f.formPP[form]=f.formMoves[form].map(m=>m.pp===null?null:m.pp);
   });
-  const form=f.form||"male";
+  const form=f.pendingFrancescaForm||f.form||"male";
+  if(f.pendingFrancescaForm&&f.pendingFrancescaForm!==f.form)return f.formMoves[form];
   f.customMoves=f.formMoves[form];f.pp=f.pp&&f._ppForm===form?f.pp:f.formPP[form].slice();f._ppForm=form;
   return f.formMoves[form];
  }
  return Array.isArray(f.customMoves)&&f.customMoves.length===4?f.customMoves:DATA[f.id].moves;
+}
+function francescaDisplayPP(f,index){
+ if(f&&f.id==="francesca"&&f.pendingFrancescaForm&&f.pendingFrancescaForm!==f.form){
+  const pool=f.pendingFrancescaFormPP||f.formPP?.[f.pendingFrancescaForm]||f.pp;
+  return pool[index];
+ }
+ return f&&f.pp?f.pp[index]:null;
 }
 function count(f){
  return f.resource||0;
@@ -1574,7 +1582,9 @@ function canUse(f,i){
   return !movesOf(f).some((m,j)=>canUse(f,j));
  }
 
- if(i<0||i>=f.pp.length)return false;
+ const selectedPP=f.id==="francesca"&&f.pendingFrancescaForm&&f.pendingFrancescaForm!==f.form?
+  (f.pendingFrancescaFormPP||f.formPP?.[f.pendingFrancescaForm]||f.pp):f.pp;
+ if(i<0||i>=selectedPP.length)return false;
 
  const m=movesOf(f)[i];
 
@@ -1584,7 +1594,7 @@ function canUse(f,i){
  if(m.requiresGuts&&!(f.id==="malzeno"&&f.malzenoGutsReady))return false;
  if(f.cooldowns&&f.cooldowns[m.id]>0)return false;
 
- if(f.pp[i]!==null&&f.pp[i]<=0)return false;
+ if(selectedPP[i]!==null&&selectedPP[i]<=0)return false;
 
 
  if(m.effect==="copy"&&availableCopyOptions().length===0)
@@ -2585,7 +2595,7 @@ function announce(s){
  if(hiddenEnemy&&hiddenEnemy.id==="nahat"&&(Number(hiddenEnemy.nahatObscureTurns)||0)>0)return;
  $("announcement").textContent=message;
  // 온라인 대전에서는 방장 메시지를 Firebase로 전달해 게스트 화면에도 같은 자막을 표시한다.
- if(window.onlineBattleActive&&window.onlineRole==="host"&&typeof window.onlinePublishBattleMessage==="function"){
+ if(!window.__pfSuppressOnlineBattleMessage&&window.onlineBattleActive&&window.onlineRole==="host"&&typeof window.onlinePublishBattleMessage==="function"){
   window.onlinePublishBattleMessage(message).catch(err=>{
    console.error("온라인 전투 메시지 전송 실패",err);
    if(typeof window.pfDiag==="function")window.pfDiag("전투 문구 전송 실패: "+(err&&err.message?err.message:String(err)),true);
@@ -2635,11 +2645,77 @@ function log(s){
 }
 
 /* =========================================================
+   TURN PREPARATION · SWITCH PHASE
+   양측 행동이 모이면 교체를 먼저 처리하고, 이후 변신/행동 페이즈로 넘어간다.
+========================================================= */
+async function v44ApplySwitchPhase(side,targetIndex){
+ if(!battle||battle.mode!=="team"||!Number.isInteger(targetIndex))return false;
+ const team=battle[side]?.team||[];
+ const actor=active(side);
+ const target=team[targetIndex];
+ if(!actor||!target||targetIndex===battle[side].activeIndex||target.hp<=0)return false;
+ if(actor.switchLock>0||actor.nahatSwitchLocked)return false;
+ if(actor.id==="nahat"&&actor.transformForm==="가루스"){
+  const opposing=active(side==="player"?"cpu":"player");if(opposing)opposing.nahatSwitchLocked=false;
+ }
+ await v44AnimateCharacterSwitch(side,()=>{
+  actor.switchedIn=false;
+  actor.ranks={...(actor.permanentRanks||{atk:0,def:0,tec:0,res:0,spd:0})};
+  actor.criticalRank=0;
+  actor.transformPending=false;actor.pendingTransformForm=null;
+  actor.pendingFrancescaForm=null;actor.pendingFrancescaFormPP=null;actor.pendingFrancescaFormPPs=null;
+  battle[side].activeIndex=targetIndex;
+  target.switchedIn=true;
+ });
+ window.__pfSuppressOnlineBattleMessage=true;
+ try{log(actor.name+"이(가) 물러나고 "+target.name+"이(가) 출전했다. 교체로 이번 턴 행동을 소비했다.");}
+ finally{window.__pfSuppressOnlineBattleMessage=false;}
+ return true;
+}
+let lastReceivedSwitchPhaseEventId=null;
+async function receiveOnlineSwitchPhaseEvent(event){
+ if(!event||!battle||window.onlineRole!=="guest"||event.id===lastReceivedSwitchPhaseEventId)return;
+ lastReceivedSwitchPhaseEventId=event.id;
+ await waitForOnlineAnimationStart(event.startAt);
+ // 방장 player는 게스트 cpu, 방장 cpu는 게스트 player에 해당한다.
+ if(Number.isInteger(event.hostTargetIndex))await v44ApplySwitchPhase("cpu",event.hostTargetIndex);
+ if(Number.isInteger(event.guestTargetIndex))await v44ApplySwitchPhase("player",event.guestTargetIndex);
+ renderBattle();
+}
+window.receiveOnlineSwitchPhaseEvent=receiveOnlineSwitchPhaseEvent;
+async function resolveSwitchPhase(playerMove,enemyMove){
+ const playerTarget=playerMove&&playerMove.isSwitch?Number(playerMove.targetIndex):null;
+ const enemyTarget=enemyMove&&enemyMove.isSwitch?Number(enemyMove.targetIndex):null;
+ const doPlayer=Number.isInteger(playerTarget),doEnemy=Number.isInteger(enemyTarget);
+ if(!doPlayer&&!doEnemy)return {playerSwitched:false,enemySwitched:false};
+ const onlineHost=!!(window.onlineBattleActive&&window.onlineRole==="host"&&typeof window.onlinePublishSwitchPhaseEvent==="function");
+ if(onlineHost){
+  const startAt=Date.now()+(Number(window.onlineServerTimeOffset)||0)+450;
+  await window.onlinePublishSwitchPhaseEvent({hostTargetIndex:doPlayer?playerTarget:null,guestTargetIndex:doEnemy?enemyTarget:null,startAt});
+  await waitForOnlineAnimationStart(startAt);
+ }
+ const playerSwitched=doPlayer?await v44ApplySwitchPhase("player",playerTarget):false;
+ const enemySwitched=doEnemy?await v44ApplySwitchPhase("cpu",enemyTarget):false;
+ return {playerSwitched,enemySwitched};
+}
+
+/* =========================================================
    COMMON TRANSFORMATION SYSTEM
    변신은 행동 선택 이후, 양측 기술 실행/속도 판정 전에 처리한다.
 ========================================================= */
 function applyTransformation(f,options={}){
- if(!f||!f.transformPending)return false;
+ if(!f)return false;
+ if(f.id==="francesca"&&f.pendingFrancescaForm&&f.pendingFrancescaForm!==f.form){
+  const next=f.pendingFrancescaForm;
+  const pp=f.pendingFrancescaFormPP||null;
+  const formPP=f.pendingFrancescaFormPPs||null;
+  v44SetFrancescaForm(f,next,{silent:true,pp,formPP});
+  f.pendingFrancescaForm=null;f.pendingFrancescaFormPP=null;f.pendingFrancescaFormPPs=null;
+  log(f.name+"이(가) "+(next==="female"?"여성":"남성")+" 폼으로 변신했다.");
+  if(!options.silent)announce("변신 완료!");
+  return true;
+ }
+ if(!f.transformPending)return false;
  const config=DATA[f.id]?.transform;if(!config)return false;
  const form=f.pendingTransformForm||null;
  if(f.id==="nahat"){
@@ -2677,20 +2753,28 @@ function revertTransformation(f){
 }
 
 async function resolveTransformationsBeforeActions(playerF,enemyF){
- const playerPending=!!(playerF&&playerF.transformPending);
- const enemyPending=!!(enemyF&&enemyF.transformPending);
+ const hasPending=f=>!!(f&&(f.transformPending||(f.id==="francesca"&&f.pendingFrancescaForm&&f.pendingFrancescaForm!==f.form)));
+ const playerPending=hasPending(playerF);
+ const enemyPending=hasPending(enemyF);
  if(!playerPending&&!enemyPending)return;
  const onlineHost=!!(window.onlineBattleActive&&window.onlineRole==="host"&&typeof window.onlinePublishTransformationEvent==="function");
  let startAt=Date.now()+(Number(window.onlineServerTimeOffset)||0)+450;
  if(onlineHost){
   await window.onlinePublishTransformationEvent({
    hostId:playerF.id,guestId:enemyF.id,
-   hostTransform:playerPending,guestTransform:enemyPending,hostForm:playerF.pendingTransformForm||null,guestForm:enemyF.pendingTransformForm||null,
+   hostTransform:playerPending,guestTransform:enemyPending,
+   hostForm:playerF.pendingFrancescaForm||playerF.pendingTransformForm||null,
+   guestForm:enemyF.pendingFrancescaForm||enemyF.pendingTransformForm||null,
+   hostFrancescaPP:playerF.pendingFrancescaFormPP||null,guestFrancescaPP:enemyF.pendingFrancescaFormPP||null,
+   hostFrancescaFormPP:playerF.formPP||null,guestFrancescaFormPP:enemyF.formPP||null,
    startAt,text:"변신 진행 중"
   });
   await waitForOnlineAnimationStart(startAt);
-  if(playerPending)applyTransformation(playerF,{silent:true});
-  if(enemyPending)applyTransformation(enemyF,{silent:true});
+  window.__pfSuppressOnlineBattleMessage=true;
+  try{
+   if(playerPending)applyTransformation(playerF,{silent:true});
+   if(enemyPending)applyTransformation(enemyF,{silent:true});
+  }finally{window.__pfSuppressOnlineBattleMessage=false;}
   renderBattle();
   const text="변신 완료!";
   $("announcement").textContent=text;
@@ -2712,18 +2796,30 @@ async function receiveOnlineTransformationEvent(event){
  const guestF=active("player");
  const hostF=active("cpu");
  if(event.guestTransform&&guestF&&guestF.id===event.guestId){
-  guestF.transformPending=true;guestF.pendingTransformForm=event.guestForm||null;
-  if(guestF.id==="francesca"&&event.guestForm){guestF.form=event.guestForm;guestF.transformPending=false;guestF.pendingTransformForm=null;}
-  else if(!guestF.transformed||guestF.id==="nahat")applyTransformation(guestF,{silent:true});
+  if(guestF.id==="francesca"){
+   guestF.pendingFrancescaForm=event.guestForm||null;
+   guestF.pendingFrancescaFormPP=event.guestFrancescaPP||null;
+   guestF.pendingFrancescaFormPPs=event.guestFrancescaFormPP||null;
+   applyTransformation(guestF,{silent:true});
+  }else{
+   guestF.transformPending=true;guestF.pendingTransformForm=event.guestForm||null;
+   if(!guestF.transformed||guestF.id==="nahat")applyTransformation(guestF,{silent:true});
+  }
  }
  if(event.hostTransform&&hostF&&hostF.id===event.hostId){
-  hostF.transformPending=true;hostF.pendingTransformForm=event.hostForm||null;
-  if(hostF.id==="francesca"&&event.hostForm){hostF.form=event.hostForm;hostF.transformPending=false;hostF.pendingTransformForm=null;}
-  else if(!hostF.transformed||hostF.id==="nahat")applyTransformation(hostF,{silent:true});
+  if(hostF.id==="francesca"){
+   hostF.pendingFrancescaForm=event.hostForm||null;
+   hostF.pendingFrancescaFormPP=event.hostFrancescaPP||null;
+   hostF.pendingFrancescaFormPPs=event.hostFrancescaFormPP||null;
+   applyTransformation(hostF,{silent:true});
+  }else{
+   hostF.transformPending=true;hostF.pendingTransformForm=event.hostForm||null;
+   if(!hostF.transformed||hostF.id==="nahat")applyTransformation(hostF,{silent:true});
+  }
  }
  renderBattle();
  const node=document.getElementById("announcement");
- if(node)node.textContent=String(event.text||"변신 완료!");
+ if(node)node.textContent="변신 완료!";
 }
 window.receiveOnlineTransformationEvent=receiveOnlineTransformationEvent;
 
@@ -3036,23 +3132,18 @@ function v44SetFrancescaForm(f,next,options={}){
 async function v44ToggleFrancescaForm(){
  if(!battle||busy||battle.phase!=="select")return;
  const f=active("player");if(!f||f.id!=="francesca")return;
- const next=(f.form||"male")==="male"?"female":"male";
- const box=$("playerArt");
- busy=true;
- if(box){box.classList.remove("fighterFormIn");box.classList.add("fighterFormOut");}
- await delay(260);
- v44SetFrancescaForm(f,next);
+ movesOf(f);
+ const current=f.pendingFrancescaForm||f.form||"male";
+ const next=current==="male"?"female":"male";
+ f.pendingFrancescaForm=next===(f.form||"male")?null:next;
+ f.pendingFrancescaFormPP=f.pendingFrancescaForm&&f.formPP&&Array.isArray(f.formPP[f.pendingFrancescaForm])?f.formPP[f.pendingFrancescaForm].slice():null;
  renderBattle();
- // 게스트의 폼 변경은 별도 경로로 즉시 방장에게 전달한다.
- // 방장은 변경된 전투 상태를 즉시 게스트에게 되돌려 양쪽 일러스트를 맞춘다.
+ // 폼 선택은 예약만 한다. 실제 스탯/기술/일러스트 전환은 행동 확정 후 변신 페이즈에서 처리한다.
  if(window.onlineBattleActive&&(window.onlineRole==="guest"||window.onlineRole==="host")&&typeof window.onlinePublishFrancescaFormChange==="function"){
-  window.onlinePublishFrancescaFormChange(next,f.pp,f.formPP).catch(err=>console.error("프란체스카 폼 동기화 실패",err));
+  const selected=f.pendingFrancescaForm||f.form||"male";
+  const pp=f.pendingFrancescaFormPP||f.pp;
+  window.onlinePublishFrancescaFormChange(selected,pp,f.formPP).catch(err=>console.error("프란체스카 폼 예약 동기화 실패",err));
  }
- if(box){box.classList.remove("fighterFormOut");box.classList.add("fighterFormIn");}
- await delay(390);
- if(box)box.classList.remove("fighterFormIn");
- busy=false;renderBattle();
- announce(next==="female"?"여성 폼으로 전환!":"남성 폼으로 전환!");
 }
 function renderBattle(){
  if(!battle)return;
@@ -3340,7 +3431,7 @@ function showDetail(i){
   ["유형",typeName(m.type)],
   ["위력",m.hits>1?displayedMovePower(f,m)+" × "+m.hits:displayedMovePower(f,m)||"—"],
   ["명중률",m.accuracy+"%"],
-  ["PP",i===-1?"∞":f.pp[i]===null?"미정":f.pp[i]+" / "+m.pp],
+  ["PP",i===-1?"∞":francescaDisplayPP(f,i)===null?"미정":francescaDisplayPP(f,i)+" / "+m.pp],
   ["우선도",(m.priority>0?"+":"")+m.priority],
   ["고유 자원",DATA[f.id].resource+" "+count(f)]
  ];
@@ -3404,8 +3495,9 @@ function renderMoves(){
    m.type==="status"?"#88c9d6":DATA[f.id].color
   );
 
+  const shownPP=francescaDisplayPP(f,i);
   const pp=m.id==="struggle"?"∞":
-   f.pp[i]===null?"미정":f.pp[i]+"/"+m.pp;
+   shownPP===null?"미정":shownPP+"/"+m.pp;
 
   b.innerHTML=`
    <b>${m.name}${locked?" 🔒":""}</b>
@@ -4096,10 +4188,10 @@ async function playOnlineFX(side,user,m,hit,onImpact){
  const showHostFXDiag=(message,isError=false)=>{
   const node=document.getElementById("pfBuildDiag");
   if(node){
-   node.textContent="BUILD v0.44.8 · HOST · "+message;
+   node.textContent="BUILD v0.44.9 · HOST · "+message;
    node.style.color=isError?"#ff8d9d":"#aee3f0";
   }
-  console.log("[PF v0.44.8]",message);
+  console.log("[PF v0.44.9]",message);
  };
  const isOnlineHost=!!window.onlineBattleActive&&window.onlineRole==="host";
  const hasPublisher=typeof window.onlinePublishAnimationStart==="function";
@@ -5272,8 +5364,8 @@ async function beginTurn(){
 async function playTurn(index,moveOverride){
  if(!battle||busy||battle.phase!=="select")return;
 
- const p=active("player");
- const e=active("cpu");
+ let p=active("player");
+ let e=active("cpu");
 
  const playerAirborneFollowUp=!!(p.id==="legiana"&&p.airborne&&p.airborneMoveId==="skyKing");
  if(playerAirborneFollowUp){
@@ -5308,7 +5400,9 @@ async function playTurn(index,moveOverride){
   try{
    const allocation=p.id==="enkidu"?{atk:p.stats.atk,spd:p.stats.spd,allocatedAtk:p.allocatedAtk,allocatedSpd:p.allocatedSpd}:null;
    const transform=!!p.transformPending;
-   await window.onlineSubmitAction({turn:battle.turn,index,move:moveOverride||null,allocation,transform,transformForm:p.pendingTransformForm||null,francescaForm:p.id==="francesca"?(p.form||"male"):null,francescaPP:p.id==="francesca"?p.pp.slice():null,francescaFormPP:p.id==="francesca"?p.formPP:null});
+   const selectedFrancescaForm=p.id==="francesca"?(p.pendingFrancescaForm||p.form||"male"):null;
+   const selectedFrancescaPP=p.id==="francesca"?(p.pendingFrancescaFormPP||(p.formPP&&p.formPP[selectedFrancescaForm])||p.pp).slice():null;
+   await window.onlineSubmitAction({turn:battle.turn,index,move:moveOverride||null,allocation,transform,transformForm:p.pendingTransformForm||null,francescaForm:selectedFrancescaForm,francescaPP:selectedFrancescaPP,francescaFormPP:p.id==="francesca"?p.formPP:null});
    renderBattle();
    announce("행동 전송 완료 · 방장의 턴 처리를 기다리는 중...");
   }catch(err){busy=false;battle.phase="select";renderBattle();alert("행동 전송 실패: "+(err.message||err));}
@@ -5331,8 +5425,9 @@ async function playTurn(index,moveOverride){
   }
   if(remoteAction.transform){e.transformPending=true;e.pendingTransformForm=remoteAction.transformForm||null;}
   if(e.id==="francesca"&&(remoteAction.francescaForm==="male"||remoteAction.francescaForm==="female")){
-   v44SetFrancescaForm(e,remoteAction.francescaForm,{silent:true,pp:remoteAction.francescaPP,formPP:remoteAction.francescaFormPP});
-   renderBattle();
+   e.pendingFrancescaForm=remoteAction.francescaForm===(e.form||"male")?null:remoteAction.francescaForm;
+   e.pendingFrancescaFormPP=Array.isArray(remoteAction.francescaPP)?remoteAction.francescaPP.slice():null;
+   e.pendingFrancescaFormPPs=remoteAction.francescaFormPP&&typeof remoteAction.francescaFormPP==="object"?remoteAction.francescaFormPP:null;
   }
   cpuChoice={index:Number.isInteger(remoteAction.index)?remoteAction.index:-1,move:remoteAction.move||null};
  }else{
@@ -5344,28 +5439,19 @@ async function playTurn(index,moveOverride){
   enemyIndex===-1?STRUGGLE:movesOf(e)[enemyIndex]
  );
 
- // 양측 기술이 실행되기 전에 변신 단계를 별도로 완료한다.
- // 온라인에서는 방장이 시작 시각을 발행하고 게스트도 같은 시각에 일러스트를 전환한다.
+ // 페이즈 1: 양측 교체를 먼저 완료한다. 교체를 선택한 쪽은 이번 턴 기술을 사용하지 않는다.
+ const switchResult=await resolveSwitchPhase(playerMove,enemyMove);
+ p=active("player");e=active("cpu");
+ // 페이즈 2: 교체가 끝난 현재 출전자들의 변신을 모두 완료한다.
+ // 온라인에서는 방장이 변신 시작 시각/폼을 발행하고 게스트도 같은 시각에 적용한다.
  await resolveTransformationsBeforeActions(p,e);
 
  if(battle.mode==="team")battle.turnInterruptedByFaint=false;
 
- const actions=[
-  {
-   side:"player",
-   f:p,
-   index,
-   move:playerMove,
-   tie:Math.random()
-  },
-  {
-   side:"cpu",
-   f:e,
-   index:enemyIndex,
-   move:enemyMove,
-   tie:Math.random()
-  }
- ];
+ // 페이즈 3: 교체하지 않은 쪽의 선택 기술만 발동한다.
+ const actions=[];
+ if(!switchResult.playerSwitched)actions.push({side:"player",f:p,index,move:playerMove,tie:Math.random()});
+ if(!switchResult.enemySwitched)actions.push({side:"cpu",f:e,index:enemyIndex,move:enemyMove,tie:Math.random()});
 
  for(const action of actions){
   const bonus=action.f.timeClaim?1:0;
@@ -6571,7 +6657,8 @@ function v24RenderSwitchIcon(){
    francescaButton.onclick=v44ToggleFrancescaForm;
    playerLeft.appendChild(francescaButton);
   }
-  francescaButton.textContent=(f.form==="female"?"♀ 여성 폼 → 남성 폼":"♂ 남성 폼 → 여성 폼");
+  const shownFrancescaForm=f.pendingFrancescaForm||f.form||"male";
+  francescaButton.textContent=(shownFrancescaForm==="female"?"♀ 여성 폼 선택됨":"♂ 남성 폼 선택됨")+(f.pendingFrancescaForm?" · 예약":"");
   // 버튼은 항상 화면에 남겨두고, 전환할 수 없는 순간에만 비활성화한다.
   francescaButton.disabled=busy||battle.phase!=="select";
  }else if(francescaButton)francescaButton.remove();
@@ -7277,6 +7364,16 @@ window.onlinePublishBattleMessage=async(message)=>{
  });
  pfDiag(hiddenForOpponent?"전투 문구 비공개 전송":"전투 문구 전송 완료 · "+String(message??"").slice(0,24));
 };
+window.onlinePublishSwitchPhaseEvent=async(payload)=>{
+ if(currentRole!=="host"||!currentRoomCode||!onlineUser)throw new Error("온라인 교체 페이즈 이벤트를 전송할 수 없어.");
+ const id=Date.now()+"_switch_"+(++onlineMessageSequence);
+ await set(ref(onlineDb,'roomIndex/'+currentRoomCode+'/battleMessage'),{
+  id,kind:"switchPhase",text:"교체 페이즈",hostTargetIndex:Number.isInteger(payload.hostTargetIndex)?payload.hostTargetIndex:null,
+  guestTargetIndex:Number.isInteger(payload.guestTargetIndex)?payload.guestTargetIndex:null,
+  startAt:Number(payload.startAt)||Date.now(),sentAt:Date.now()
+ });
+ pfDiag("양측 교체 페이즈 이벤트 전송");
+};
 window.onlinePublishTransformationEvent=async(payload)=>{
  if(currentRole!=="host"||!currentRoomCode||!onlineUser)throw new Error("온라인 변신 이벤트를 전송할 수 없어.");
  const id=Date.now()+"_transform_"+(++onlineMessageSequence);
@@ -7289,7 +7386,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.44.8";
+const PF_BUILD_VERSION="v0.44.9";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -7474,17 +7571,21 @@ function listenRoom(code){
  if(stopMessageListener){stopMessageListener();stopMessageListener=null;}
  if(currentRole==="guest"){
   let lastGuestBattleMessageId=null;
+  let guestPhaseQueue=Promise.resolve();
+  const queueGuestPhase=task=>{guestPhaseQueue=guestPhaseQueue.then(task).catch(err=>console.error("온라인 페이즈 동기화 실패",err));};
   const messageRef=ref(onlineDb,'roomIndex/'+code+'/battleMessage');
   stopMessageListener=onValue(messageRef,snap=>{
    if(!snap.exists())return;
    const message=snap.val()||{};
    if(!message.id||message.id===lastGuestBattleMessageId)return;
    lastGuestBattleMessageId=message.id;
-   if(message.kind==="transformation"&&typeof window.receiveOnlineTransformationEvent==="function"){
-    window.receiveOnlineTransformationEvent(message).catch(err=>console.error("온라인 변신 적용 실패",err));
+   if(message.kind==="switchPhase"&&typeof window.receiveOnlineSwitchPhaseEvent==="function"){
+    queueGuestPhase(()=>window.receiveOnlineSwitchPhaseEvent(message));
+   }else if(message.kind==="transformation"&&typeof window.receiveOnlineTransformationEvent==="function"){
+    queueGuestPhase(()=>window.receiveOnlineTransformationEvent(message));
    }
    const node=document.getElementById("announcement");
-   if(node)node.textContent=message.hiddenForOpponent?"":String(message.text||"");
+   if(node)node.textContent=message.kind==="switchPhase"?"교체 진행 중":(message.hiddenForOpponent?"":String(message.text||""));
   },err=>{
    console.error("게스트 전투 문구 수신 실패",err);
    pfDiag("전투 문구 수신 실패: "+(err&&err.message?err.message:String(err)),true);
@@ -7506,7 +7607,9 @@ function listenRoom(code){
    const remoteTeam=battle.cpu&&Array.isArray(battle.cpu.team)?battle.cpu.team:[];
    const remoteF=remoteTeam.find(f=>f&&f.id==="francesca");
    if(!remoteF||(value.form!=="male"&&value.form!=="female"))return;
-   v44SetFrancescaForm(remoteF,value.form,{silent:true,pp:value.pp,formPP:value.formPP});
+   remoteF.pendingFrancescaForm=value.form===(remoteF.form||"male")?null:value.form;
+   remoteF.pendingFrancescaFormPP=remoteF.pendingFrancescaForm&&Array.isArray(value.pp)?value.pp.slice():null;
+   remoteF.pendingFrancescaFormPPs=value.formPP&&typeof value.formPP==="object"?value.formPP:null;
    renderBattle();
   }));
  }
@@ -7724,7 +7827,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='FATE <span>GRAND</span><br><em>OPERATION</em>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.8';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.9';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
