@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fate Grand Operation · v0.44.9</title>
+<title>Fate Grand Operation · v0.44.10</title>
 <meta name="apple-mobile-web-app-title" content="Fate Grand Operation">
 <link rel="apple-touch-icon" href="./icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -350,7 +350,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.44.9 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.44.10 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -482,7 +482,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.9 · FIGHTER FORM CONTROL FIX</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.10 · FIGHTER FORM CONTROL FIX</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -4188,10 +4188,10 @@ async function playOnlineFX(side,user,m,hit,onImpact){
  const showHostFXDiag=(message,isError=false)=>{
   const node=document.getElementById("pfBuildDiag");
   if(node){
-   node.textContent="BUILD v0.44.9 · HOST · "+message;
+   node.textContent="BUILD v0.44.10 · HOST · "+message;
    node.style.color=isError?"#ff8d9d":"#aee3f0";
   }
-  console.log("[PF v0.44.9]",message);
+  console.log("[PF v0.44.10]",message);
  };
  const isOnlineHost=!!window.onlineBattleActive&&window.onlineRole==="host";
  const hasPublisher=typeof window.onlinePublishAnimationStart==="function";
@@ -6544,6 +6544,8 @@ window.onlineApplyBattleImpactPatch=(payload)=>{
   if(!state||!state.player||!state.cpu)return false;
   const restored=JSON.parse(JSON.stringify(state),(key,value)=>value&&Array.isArray(value.__pfSet)?new Set(value.__pfSet):value);
   battle=restored;
+  // 필드 변경은 공격 판정 패킷이 도착하는 즉시 게스트 배경에도 반영한다.
+  applyArenaBackground();
   renderBattle();
   return true;
  }catch(err){console.error("온라인 전투 변경분 적용 실패",err);return false;}
@@ -6570,6 +6572,8 @@ window.onlineApplyBattleImpactState=(serialized)=>{
   const own=restored.player;restored.player=restored.cpu;restored.cpu=own;
   if(restored.field&&restored.field.ownerSide)restored.field.ownerSide=restored.field.ownerSide==="player"?"cpu":"player";
   battle=restored;
+  // 전체 상태 fallback에서도 필드 배경을 적중 시점에 즉시 갱신한다.
+  applyArenaBackground();
   renderBattle();
  }catch(err){console.error("온라인 적중 상태 적용 실패",err);}
 };
@@ -7386,7 +7390,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.44.9";
+const PF_BUILD_VERSION="v0.44.10";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -7827,7 +7831,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='FATE <span>GRAND</span><br><em>OPERATION</em>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.9';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.10';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
