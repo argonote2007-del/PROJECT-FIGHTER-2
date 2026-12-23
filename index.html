@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fate Grand Operation · v0.44.10</title>
+<title>Fate Grand Operation · v0.44.11</title>
 <meta name="apple-mobile-web-app-title" content="Fate Grand Operation">
 <link rel="apple-touch-icon" href="./icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -115,6 +115,19 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 .playerLeft{display:flex;flex-direction:column;min-width:0;min-height:0;padding:7px 4px 7px 7px}
 .playerInfo{flex:none}.classBadge{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .playerArt{flex:1;min-height:0;width:100%;position:relative;filter:drop-shadow(0 12px 15px #0008)}
+.summonInfo{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;max-width:100%}
+.summonInfoItem{min-width:74px;max-width:150px;flex:1 1 74px;padding:4px 6px;border:1px solid #60738d;border-radius:6px;background:#0b1727d9}
+.summonInfoTop{display:flex;justify-content:space-between;gap:5px;font-size:8px;line-height:1.25}
+.summonInfoTop b{color:#e8f3ff}.summonInfoTop span{color:#b8c9df;white-space:nowrap}
+.summonHpTrack{height:4px;margin-top:4px;background:#26364a;border-radius:5px;overflow:hidden}
+.summonHpTrack i{display:block;height:100%;background:linear-gradient(90deg,#58d98b,#a8ed9d)}
+.summonInfoItem small{display:block;margin-top:3px;color:#ffcf91;font-size:7px;line-height:1.2}
+.summonArtLayer{position:absolute;z-index:5;right:0;bottom:8%;width:42%;height:58%;display:flex;align-items:flex-end;justify-content:flex-end;gap:3px;pointer-events:none}
+.summonArtCard{min-width:0;max-width:48%;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding:4px 2px;border:1px solid #9cb4d0a8;border-radius:8px;background:linear-gradient(160deg,#14253bd9,#07101de8);box-shadow:0 5px 14px #0008}
+.summonVisual{font-size:clamp(25px,7vw,45px);line-height:1.1;filter:drop-shadow(0 0 8px #b8d9ff)}
+.summonArtCard b{max-width:100%;font-size:8px;text-align:center;overflow-wrap:anywhere;color:#f3f7ff}
+.playerArt.hasSummons>.portrait,.enemyArt.hasSummons>.portrait{width:68%;margin-right:auto}
+
 /* v0.29.35: 쓰러진 캐릭터 일러스트 페이드 아웃 */
 .playerArt.fainted .portrait,.enemyArt.fainted .portrait{opacity:0;transition:opacity 1.4s ease-in-out}
 .playerArt .portrait,.enemyArt .portrait{opacity:1;transition:opacity 1.4s ease-in-out}
@@ -350,7 +363,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.44.10 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.44.11 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -482,7 +495,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.10 · FIGHTER FORM CONTROL FIX</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.11 · FIGHTER FORM CONTROL FIX</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -556,7 +569,9 @@ const rand=n=>Math.floor(Math.random()*n);
 const TAU=Math.PI*2;
 
 const M=(id,name,power,pp,accuracy,priority,type,desc,hits=1,extra={})=>({
- id,name,power,pp,accuracy,priority,type,desc,hits,...extra
+ id,name,power,pp,accuracy,priority,type,desc,hits,
+ ...(type!=="status"?{range:"single",contact:false}:{}),
+ ...extra
 });
 
 /* =========================================================
@@ -649,7 +664,7 @@ const DATA={
   resourceDesc:"전투 시작 시 현재 HP는 60. HP가 0이 되면 한 번만 환술이 깨지고 HP 165로 부활한다.",
   moves:[
    M("dream","몽마의 환술",0,8,65,0,"status",
-    "명중률 65%. 상대를 수면 상태로 만든다.",1,{effect:"sleep"}),
+    "명중률 65%. 상대를 수면 상태로 만든다.",1,{effect:"sleep",range:"single"}),
    M("interference","몽마의 개입",60,8,95,0,"special",
     "상대가 수면 상태라면 위력이 2배가 된다.",1,{doubleIfSleep:true}),
    M("heroCreation","영웅 작성",0,4,100,0,"status",
@@ -746,7 +761,7 @@ const DATA={
   transform:{name:"폼체인지",formName:"여성 폼"},
   resourceDesc:"전투 중 남성 폼과 여성 폼을 행동 소비 없이 전환한다. 각 폼은 별도의 기술 세트를 사용한다.",
   moves:[
-   M("francescaFear","환술. 변화",0,12,100,0,"status","상대에게 3턴간 공포를 부여한다. 공포 상태에서는 행동이 15% 확률로 취소되며, 능력치 랭크가 하락하면 다른 무작위 능력치 랭크도 하락한다.",1,{effect:"francescaFear",formOnly:"female"}),
+   M("francescaFear","환술. 변화",0,12,100,0,"status","상대에게 3턴간 공포를 부여한다. 공포 상태에서는 행동이 15% 확률로 취소되며, 능력치 랭크가 하락하면 다른 무작위 능력치 랭크도 하락한다.",1,{effect:"francescaFear",range:"single",formOnly:"female"}),
    M("francescaApprentice","정령의 제자",0,10,100,0,"status","자신의 특공과 스피드 랭크를 각각 1 상승시킨다.",1,{effect:"francescaApprentice",formOnly:"female"}),
    M("francescaGrandIllusion","세상의 광기는 끝이 없노라-그랜드 일루전",0,3,100,0,"status","자신과 상대 중 무작위 1명을 선택해 무작위 능력치 랭크를 1 낮추는 과정을 총 8회 반복한다.",1,{effect:"francescaGrandIllusion",ultimate:true,formOnly:"female"}),
    M("francescaFolly","사람의 우행을 축복한다",0,3,100,2,"special","자신과 상대를 모두 공격한다. 각 대상은 자신의 공격·방어·특공·특방·스피드 랭크 하락량 합계 × 25의 피해를 받는다.",1,{effect:"francescaFolly",ultimate:true,formOnly:"male"})
@@ -896,8 +911,8 @@ const DATA={
   resource:"중앙집권",max:0,
   resourceDesc:"상대의 공격·방어·특공·특방·스피드 랭크가 실제 하락하면 시황제의 동일 랭크가 같은 양만큼 상승한다. 단, 자신의 궁극기로 발생한 랭크 하락에는 중앙집권이 발동하지 않는다. 궁극기의 변화는 대기 중인 캐릭터에게도 적용되고 교체 후에도 전투 종료까지 유지된다.",
   moves:[
-   M("qinBurnBooks","책을 불태워라",0,8,100,0,"status","상대 캐릭터의 특공 랭크를 2 하락시킨다.",1,{effect:"qinLowerTec"}),
-   M("qinBuryScholars","유학자는 묻어버려라",0,8,100,0,"status","상대 캐릭터의 공격 랭크를 2 하락시킨다.",1,{effect:"qinLowerAtk"}),
+   M("qinBurnBooks","책을 불태워라",0,8,100,0,"status","상대 캐릭터의 특공 랭크를 2 하락시킨다.",1,{effect:"qinLowerTec",range:"single"}),
+   M("qinBuryScholars","유학자는 묻어버려라",0,8,100,0,"status","상대 캐릭터의 공격 랭크를 2 하락시킨다.",1,{effect:"qinLowerAtk",range:"single"}),
    M("qinEternalThrone","영세제위",80,6,100,0,"adaptive","공격과 특공으로 각각 계산해 더 높은 피해를 주는 유형으로 공격한다.",1,{effect:"qinAdaptive"}),
    M("qinDomination","더 도미네이션 비기닝",0,1,100,0,"status","자신을 제외한 양측의 살아 있는 모든 캐릭터(대기 포함)의 공격·방어·특공·특방·스피드 랭크를 1 하락시키고 자신의 해당 랭크를 각각 1 상승시킨다. 이 궁극기에는 중앙집권 특성이 발동하지 않으며, 변화는 교체해도 유지되고 전투 종료까지 지속된다.",1,{effect:"qinDomination",ultimate:true})
   ]
@@ -938,7 +953,8 @@ const CLASS_ELIGIBILITY={
 const UNIVERSAL_SHARED_MOVES=[
  M("shared_defense","방어",0,10,100,5,"status","이번 턴 상대의 기술을 받지 않는다. 사용한 다음 턴에는 방어를 사용할 수 없다.",1,{effect:"sharedDefense"}),
  M("shared_recover","HP회복",0,10,100,0,"status","자신의 최대 HP의 절반만큼 HP를 회복한다.",1,{effect:"sharedRecover"}),
- M("shared_barrier","베리어",0,8,100,0,"status","자신의 최대 HP의 1/4만큼 쉴드를 얻는다. 쉴드는 최대 HP를 넘을 수 없고 피해를 먼저 흡수한다.",1,{effect:"sharedBarrier"})
+ M("shared_barrier","베리어",0,8,100,0,"status","자신의 최대 HP의 1/4만큼 쉴드를 얻는다. 쉴드는 최대 HP를 넘을 수 없고 피해를 먼저 흡수한다.",1,{effect:"sharedBarrier"}),
+ M("shared_substitute","대타출동",0,10,100,0,"status","자신의 필드에 HP 1의 대타를 소환한다. 상대가 단일 기술을 사용하면 대타를 우선적으로 공격해야 한다. HP가 0이 되면 사라진다.",1,{effect:"sharedSubstitute"})
 ];
 const CLASS_SHARED_MOVES={
  "세이버":[
@@ -964,8 +980,8 @@ const CLASS_SHARED_MOVES={
   M("archer_broken_phantasm","브로큰 판타즘",150,6,90,0,"physical","이 기술을 사용한 다음 턴 자신은 행동할 수 없다.",1,{effect:"sharedSkipNextAction"})
  ],
  "캐스터":[
-  M("caster_will_o_wisp","도깨비불",0,8,85,0,"status","명중하면 상대를 화상 상태로 만든다.",1,{effect:"sharedBurnStatus"}),
-  M("caster_flash_freeze","급속냉동",0,8,85,0,"status","명중하면 상대를 빙결 상태로 만든다.",1,{effect:"sharedFreezeStatus"}),
+  M("caster_will_o_wisp","도깨비불",0,8,85,0,"status","명중하면 상대를 화상 상태로 만든다.",1,{effect:"sharedBurnStatus",range:"single"}),
+  M("caster_flash_freeze","급속냉동",0,8,85,0,"status","명중하면 상대를 빙결 상태로 만든다.",1,{effect:"sharedFreezeStatus",range:"single"}),
   M("caster_first_magic","제 1마술",80,8,100,0,"special","위력 80의 특수 공격.",1,{}),
   M("caster_second_magic", "제 2마술",140,8,80,0,"special","상대에게 입힌 피해의 절반만큼 자신도 피해를 입는다.",1,{effect:"sharedHalfRecoil"}),
   M("caster_incantation","영창",0,8,100,0,"status","자신의 특공 랭크를 2 상승시킨다.",1,{effect:"sharedSpAtkUp"})
@@ -973,7 +989,7 @@ const CLASS_SHARED_MOVES={
  "어새신":[
   M("assassin_assassination","암살",50,8,100,0,"physical","이번 턴 이 기술을 사용하기 전에 자신이 피해를 입지 않았다면 위력이 2배가 된다.",1,{effect:"sharedAssassination"}),
   M("assassin_critical_stab","급소 찌르기",70,8,100,0,"physical","이 공격에 한해 급소율 랭크가 1 상승한다.",1,{criticalRankBonus:1}),
-  M("assassin_toxic","맹독",0,8,100,0,"status","명중하면 상대를 맹독 상태로 만든다.",1,{effect:"sharedToxic"})
+  M("assassin_toxic","맹독",0,8,100,0,"status","명중하면 상대를 맹독 상태로 만든다.",1,{effect:"sharedToxic",range:"single"})
  ],
  "라이더":[
   M("rider_charge", "돌진",60,8,100,0,"physical","자신이 먼저 행동하면 위력이 2배가 된다.",1,{effect:"sharedFirstStrikeDouble"}),
@@ -1480,6 +1496,103 @@ function fieldAccuracy(){
 
 function getAccuracy(move){
  return clamp((move.accuracy||100)*fieldAccuracy(),0,100);
+}
+
+/* =========================================================
+   SUMMON / FIELD ENTITY SYSTEM
+   소환수와 대타는 캐릭터와 분리된 전투 개체로 관리한다.
+========================================================= */
+let pfSummonSerial=0;
+function pfEnsureSummonList(side){
+ if(!battle||!battle[side])return [];
+ if(!Array.isArray(battle[side].summons))battle[side].summons=[];
+ return battle[side].summons;
+}
+function pfLiveSummons(side){
+ return pfEnsureSummonList(side).filter(entity=>entity&&Number(entity.hp)>0);
+}
+function pfCreateSubstitute(side,owner){
+ const summons=pfEnsureSummonList(side);
+ if(summons.some(entity=>entity&&entity.kind==="substitute"&&entity.hp>0)){
+  log(owner.name+"의 필드에는 이미 대타가 존재한다.");
+  announce("대타가 이미 존재한다!");
+  return false;
+ }
+ const entity={
+  entityId:"substitute_"+(++pfSummonSerial),
+  id:"substitute",
+  kind:"substitute",
+  name:"대타",
+  ownerId:owner.id,
+  hp:1,maxHp:1,
+  stats:{hp:1,atk:1,def:1,tec:1,res:1,spd:1},
+  ranks:{atk:0,def:0,tec:0,res:0,spd:0},
+  shield:0,
+  sleeping:false,frozen:false,burned:false,paralyzed:false,
+  poisonType:null,poisoned:0,
+  isSummon:true,
+  actionMode:"none"
+ };
+ summons.push(entity);
+ log(owner.name+"이(가) 대타출동! HP 1의 대타가 필드에 나타났다.");
+ announce("대타출동!");
+ renderBattle();
+ return true;
+}
+function pfFindTargetEntity(side,entityId){
+ if(entityId==="active"||!entityId)return active(side);
+ return pfLiveSummons(side).find(entity=>entity.entityId===entityId)||active(side);
+}
+function pfTargetEntities(side){
+ const fighter=active(side);
+ return [...(fighter&&fighter.hp>0?[{entityId:"active",entity:fighter}]:[]),
+  ...pfLiveSummons(side).map(entity=>({entityId:entity.entityId,entity}))];
+}
+function pfSummonStatusText(entity){
+ const labels=[];
+ if(entity.sleeping)labels.push("수면");
+ if(entity.frozen)labels.push("빙결");
+ if(entity.burned)labels.push("화상");
+ if(entity.paralyzed)labels.push("마비");
+ if(entity.poisonType)labels.push(entity.poisonType==="extremePoison"?"극독":entity.poisonType==="toxic"?"맹독":"독");
+ else if(entity.poisoned)labels.push("독성 "+entity.poisoned);
+ if(Number(entity.shield)>0)labels.push("쉴드 "+entity.shield);
+ return labels.join(" · ");
+}
+function pfSummonInfoHTML(side){
+ const entities=pfLiveSummons(side);
+ if(!entities.length)return "";
+ return `<div class="summonInfo">${entities.map(entity=>{
+  const pct=Math.max(0,Math.min(100,Number(entity.hp)||0))/Math.max(1,Number(entity.maxHp)||1)*100;
+  const status=pfSummonStatusText(entity);
+  return `<div class="summonInfoItem"><div class="summonInfoTop"><b>${entity.name}</b><span>HP ${entity.hp} / ${entity.maxHp}</span></div><div class="summonHpTrack"><i style="width:${pct}%"></i></div>${status?`<small>${status}</small>`:""}</div>`;
+ }).join("")}</div>`;
+}
+function pfRenderSummonArt(side){
+ const box=$(side==="player"?"playerArt":"enemyArt");
+ if(!box)return;
+ const entities=pfLiveSummons(side);
+ box.classList.toggle("hasSummons",entities.length>0);
+ let layer=box.querySelector(":scope > .summonArtLayer");
+ if(!entities.length){if(layer)layer.remove();return;}
+ if(!layer){layer=document.createElement("div");layer.className="summonArtLayer";box.appendChild(layer);}
+ layer.innerHTML=entities.map(entity=>`<div class="summonArtCard" data-summon-id="${entity.entityId}">
+  <div class="summonVisual">${entity.kind==="substitute"?"🪆":"✦"}</div>
+  <b>${entity.name}</b>
+ </div>`).join("");
+}
+function pfRemoveDefeatedSummon(entity){
+ if(!entity||!entity.isSummon||entity.hp>0||!battle)return;
+ for(const side of ["player","cpu"]){
+  const summons=pfEnsureSummonList(side);
+  const index=summons.indexOf(entity);
+  if(index>=0){
+   summons.splice(index,1);
+   log(entity.name+"의 HP가 0이 되어 필드에서 사라졌다.");
+   renderBattle();
+   return;
+  }
+ }
 }
 
 /* =========================================================
@@ -2991,6 +3104,7 @@ function infoHTML(f,isPlayer=false){
   </div>
 
   ${resourceHTML(f)}
+  ${pfSummonInfoHTML(isPlayer?"player":"cpu")}
  `;
 }
 
@@ -3058,6 +3172,15 @@ function updateInfo(id,f){
 
  if(Number(next.dataset.count)>oldCount)
   next.classList.add("gain");
+
+ const side=id==="playerInfo"?"player":"cpu";
+ const summonTemp=document.createElement("div");
+ summonTemp.innerHTML=pfSummonInfoHTML(side);
+ const nextSummons=summonTemp.firstElementChild;
+ const oldSummons=box.querySelector(".summonInfo");
+ if(oldSummons&&nextSummons)oldSummons.replaceWith(nextSummons);
+ else if(oldSummons&&!nextSummons)oldSummons.remove();
+ else if(!oldSummons&&nextSummons)box.appendChild(nextSummons);
 }
 
 let gilgameshIntelKey="";
@@ -3188,6 +3311,8 @@ function renderBattle(){
   box.classList.toggle("hasTransformArt",hasTransformArt);
  }
 
+ pfRenderSummonArt("player");
+ pfRenderSummonArt("cpu");
  renderMoves();
  showGilgameshIntel();
 }
@@ -3376,6 +3501,25 @@ function updateLabel(){
  el.classList.add("ready");
 }
 
+function pfShowSingleTargetPicker(index,move){
+ const side="cpu";
+ const substitute=pfLiveSummons(side).find(entity=>entity.kind==="substitute");
+ if(substitute){playTurn(index,{...move,targetEntityId:substitute.entityId});return;}
+ const targets=pfTargetEntities(side);
+ if(targets.length<=1){playTurn(index);return;}
+ const html=`<h2>공격 대상 선택</h2><p>${move.name}으로 공격할 상대를 선택해.</p><div id="pfTargetChoices" style="display:grid;gap:8px"></div><button class="btn full" id="pfTargetCancel">취소</button>`;
+ openSystemModal(html);
+ const root=$("pfTargetChoices");
+ targets.forEach(({entityId,entity})=>{
+  const b=document.createElement("button");
+  b.className="copyChoice";
+  b.innerHTML=`<b>${entity.name}</b><small>HP ${entity.hp} / ${entity.maxHp}${entity.isSummon?" · 소환 개체":" · 캐릭터"}</small>`;
+  b.onclick=()=>{closeSystemModal();playTurn(index,{...move,targetEntityId:entityId});};
+  root.appendChild(b);
+ });
+ $("pfTargetCancel").onclick=()=>{closeSystemModal();selectedMove=null;renderMoves();};
+}
+
 function selectSkill(i){
  if(!battle||busy||battle.phase!=="select")return;
 
@@ -3410,6 +3554,13 @@ function selectSkill(i){
    return;
   }
 
+  if(move.range==="single"){
+   const opposingSummons=pfLiveSummons("cpu");
+   const substitute=opposingSummons.find(entity=>entity.kind==="substitute");
+   if(substitute){playTurn(i,{...move,targetEntityId:substitute.entityId});return;}
+   if(opposingSummons.length){pfShowSingleTargetPicker(i,move);return;}
+  }
+
   playTurn(i);
   return;
  }
@@ -3431,6 +3582,8 @@ function showDetail(i){
   ["유형",typeName(m.type)],
   ["위력",m.hits>1?displayedMovePower(f,m)+" × "+m.hits:displayedMovePower(f,m)||"—"],
   ["명중률",m.accuracy+"%"],
+  ...(m.range?[["범위",m.range==="all"?"전체":"단일"]]:[]),
+  ...(typeof m.contact==="boolean"?[["접촉 여부",m.contact?"접촉":"비접촉"]]:[]),
   ["PP",i===-1?"∞":francescaDisplayPP(f,i)===null?"미정":francescaDisplayPP(f,i)+" / "+m.pp],
   ["우선도",(m.priority>0?"+":"")+m.priority],
   ["고유 자원",DATA[f.id].resource+" "+count(f)]
@@ -3743,6 +3896,10 @@ function applyDamage(target,amount,source,flags=null){
 
  const actual=Math.min(target.hp,incoming);
  target.hp-=actual;
+ if(target.hp<=0&&target.isSummon){
+  pfRemoveDefeatedSummon(target);
+  return shieldDamage+actual;
+ }
  if(target.hp<=0&&target.nahatAtonement&&source&&source!==target&&source.hp>0){
   source.hp=0;target.nahatAtonement=false;
   log("속죄의 비석 발동! 나하트와 공격자가 함께 쓰러졌다!");
@@ -4188,10 +4345,10 @@ async function playOnlineFX(side,user,m,hit,onImpact){
  const showHostFXDiag=(message,isError=false)=>{
   const node=document.getElementById("pfBuildDiag");
   if(node){
-   node.textContent="BUILD v0.44.10 · HOST · "+message;
+   node.textContent="BUILD v0.44.11 · HOST · "+message;
    node.style.color=isError?"#ff8d9d":"#aee3f0";
   }
-  console.log("[PF v0.44.10]",message);
+  console.log("[PF v0.44.11]",message);
  };
  const isOnlineHost=!!window.onlineBattleActive&&window.onlineRole==="host";
  const hasPublisher=typeof window.onlinePublishAnimationStart==="function";
@@ -4419,6 +4576,11 @@ function activateStatus(side,actor,target,move){
  }
 
  const sourceId=move.sourceId||actor.id;
+
+ if(move.effect==="sharedSubstitute"){
+  pfCreateSubstitute(side,actor);
+  return;
+ }
 
  if(actor.id==="francesca"&&move.effect==="francescaFear"){
   applyDebuff(target,"fear",3,actor);announce("환술. 변화 — 공포!");return;
@@ -4757,11 +4919,11 @@ function activateStatus(side,actor,target,move){
    EXECUTE ONE ACTION
 ========================================================= */
 
-async function execute(side,index,moveOverride,order){
+async function execute(side,index,moveOverride,order,internal={}){
  const other=side==="player"?"cpu":"player";
 
  const a=active(side);
- const d=active(other);
+ let d=active(other);
 
  if(!a||!d||a.hp<=0||d.hp<=0)return;
  actionHadStateNotice=false;
@@ -4771,15 +4933,24 @@ async function execute(side,index,moveOverride,order){
  );
 
  if(!m)return;
+ const targetPart=!!internal.targetPart;
+ if(m.range==="single"){
+  const opposingSummons=pfLiveSummons(other);
+  const substitute=opposingSummons.find(entity=>entity.kind==="substitute");
+  if(targetPart&&m.targetEntityId)d=pfFindTargetEntity(other,m.targetEntityId);
+  else if(substitute)d=substitute;
+  else if(m.targetEntityId)d=pfFindTargetEntity(other,m.targetEntityId);
+  else if(opposingSummons.length&&side==="cpu")d=opposingSummons[rand(opposingSummons.length)]||d;
+ }
 
- if(a.skipNextAction){
+ if(!targetPart&&a.skipNextAction){
   a.skipNextAction=false;
   log(a.name+"은(는) 직전 기술의 반동으로 이번 턴 행동할 수 없다!");
   announce("행동 불가!");
   await captionDelay(900);
   return;
  }
- if(Number(a.fearTurns)>0&&Math.random()<.15){
+ if(!targetPart&&Number(a.fearTurns)>0&&Math.random()<.15){
   log(a.name+"은(는) 공포에 사로잡혀 행동하지 못했다! (15% 확률)");
   announce("공포 — 행동 취소!");
   await captionDelay(900);
@@ -4797,7 +4968,7 @@ async function execute(side,index,moveOverride,order){
  }
 
  /* 빙결로 마지막 행동 제한을 소모한 뒤에는 다음 행동 직전에 해제 안내를 보여준다. */
- if(a.frozen){
+ if(!targetPart&&a.frozen){
   const remaining=Math.max(1,Number(a.freezeActionsRemaining)||1);
   a.freezeActionsRemaining=remaining-1;
   if(a.freezeActionsRemaining<=0){
@@ -4814,21 +4985,21 @@ async function execute(side,index,moveOverride,order){
   return;
  }
 
- if(a.freezeReleasePending){
+ if(!targetPart&&a.freezeReleasePending){
   a.freezeReleasePending=false;
   log(a.name+"의 빙결이 해제되어 다시 행동할 수 있게 되었다!");
   await announceStatusNotice(a.name+"의 빙결이 풀렸다! 다시 행동할 수 있다.");
  }
 
  /* 수면 중에는 행동하지 못한다. 깨어나는 순간에는 해제 안내 후 같은 행동을 진행한다. */
- if(await checkSleep(a)){
+ if(!targetPart&&await checkSleep(a)){
   renderBattle();
   await delay(300);
   return;
  }
 
  /* 2로 설정하면 현재 턴 종료 때 1이 되고, 다음 턴이 끝난 뒤 0이 된다. */
- if(m.effect==="safiCooldown")a.cooldowns[m.id]=2;
+ if(!targetPart&&m.effect==="safiCooldown")a.cooldowns[m.id]=2;
  if(a.id==="legiana"&&airborneFollowUp){
   a.airborne=false;
   a.airborneMoveId=null;
@@ -4837,21 +5008,22 @@ async function execute(side,index,moveOverride,order){
  /* 행동을 실제로 시도할 때 PP를 소모한다.
     PP가 미정인 가든 오브 아발론은 소모하지 않는다. */
  /* 공중의 왕은 상승할 때 PP를 소모한다. 다음 턴 자동 공격에서는 재소모하지 않는다. */
- if(index>=0&&a.pp[index]!==null&&!airborneFollowUp)
+ if(!targetPart&&index>=0&&a.pp[index]!==null&&!airborneFollowUp)
   a.pp[index]--;
- if(m.cooldownTurns)
+ if(!targetPart&&m.cooldownTurns)
   a.cooldowns[m.id]=m.cooldownTurns;
 
  /* 기술을 사용한 시점에 기록한다.
     빗나가더라도 사용 기록은 남는다. */
- recordSkill(a,m);
- a._actedThisTurn=true;
+ if(!targetPart){
+  recordSkill(a,m);
+  a._actedThisTurn=true;
+  /* 기술명을 먼저 보여주고 읽을 시간을 준 뒤 공격 연출을 시작한다. */
+  announce(a.name+"의 "+m.name+"!");
+  await captionDelay(1000);
+ }
 
- /* 기술명을 먼저 보여주고 읽을 시간을 준 뒤 공격 연출을 시작한다. */
- announce(a.name+"의 "+m.name+"!");
- await captionDelay(1000);
-
- if(isUltimate(m)){
+ if(!targetPart&&isUltimate(m)){
   a.ultimateCount++;
   battle.totalUltimateUses=(Number(battle.totalUltimateUses)||0)+1;
  }
@@ -4866,6 +5038,18 @@ async function execute(side,index,moveOverride,order){
  /* 리처드가 먼저 행동했는지에 따라 검의 위력 결정 */
  let currentMove={...m};
  let tameshimonoItemToDestroy=null;
+ if(targetPart){
+  if(currentMove.effect==="sharedSwordKiller"&&d.className==="세이버"){
+   currentMove.power*=2;
+   log("소드 킬러 발동! 상대가 세이버 클래스라 위력이 2배가 되었다.");
+  }
+  if(a.id==="violetRathian"&&currentMove.effect==="venomSomersault"&&d.poisonType){
+   currentMove.power*=2;
+   log("상대가 독 상태다! 극독 서머솔트 위력 2배!");
+  }
+  if(currentMove.doubleIfSleep&&d.sleeping)currentMove.power*=2;
+ }
+ if(!targetPart){
  if(a.id==="senjiMuramasa"&&currentMove.effect==="muramasaTameshimono"&&currentMove.destroyItemSlotKey){
   tameshimonoItemToDestroy=pfGetItemSlots(a).find(x=>x.key===currentMove.destroyItemSlotKey&&!x.consumed)||null;
   if(tameshimonoItemToDestroy){
@@ -4877,7 +5061,7 @@ async function execute(side,index,moveOverride,order){
   const slot=pfGetItemSlots(a).find(x=>x.key===currentMove.destroyItemSlotKey&&!x.consumed);
   if(slot){pfConsumeItemSlot(a,slot.key,true);currentMove.power=(Number(currentMove.power)||0)*1.5;log("에미야가 "+PF_ITEMS[slot.id].name+"을(를) 파괴했다! 칼라드볼그의 위력이 1.5배가 되었다.");}
  }
- if(currentMove.effect==="sharedSwordKiller"&&d.className==="세이버"){
+ if(currentMove.effect==="sharedSwordKiller"&&d.className==="세이버"&&currentMove.range!=="all"){
   currentMove.power*=2;
   log("소드 킬러 발동! 상대가 세이버 클래스라 위력이 2배가 되었다.");
  }
@@ -4897,7 +5081,7 @@ async function execute(side,index,moveOverride,order){
   log("니벨룽겐의 노래 효과! 궁극기 위력이 총 "+a.nextUltimatePowerBonus+" 증가했다.");
   a.nextUltimatePowerBonus=0;
  }
- if(a.id==="violetRathian"&&m.effect==="venomSomersault"&&d.poisonType){
+ if(a.id==="violetRathian"&&m.effect==="venomSomersault"&&d.poisonType&&currentMove.range!=="all"){
   currentMove.power*=2;
   log("상대가 독 상태다! 극독 서머솔트 위력 2배!");
  }
@@ -4927,7 +5111,7 @@ async function execute(side,index,moveOverride,order){
  }
 
  /* 멀린의 환술 공격은 상대가 잠든 상태라면 위력 2배 */
- if(m.doubleIfSleep&&d.sleeping)
+ if(m.doubleIfSleep&&d.sleeping&&currentMove.range!=="all")
   currentMove.power*=2;
 
  /* 공중의 왕: 첫 턴에는 공격하지 않고 상승 및 무적 상태만 부여한다. */
@@ -4940,6 +5124,20 @@ async function execute(side,index,moveOverride,order){
   announce("공중의 왕 — 상승!");
   renderBattle();
   await delay(450);
+  return;
+ }
+
+ }
+ /* 전체 범위는 행동·PP를 한 번만 소비하고, 모든 상대 개체에 개별 판정을 수행한다. */
+ if(!targetPart&&currentMove.range==="all"){
+  const targets=pfTargetEntities(other);
+  for(const entry of targets){
+   if(!entry.entity||entry.entity.hp<=0)continue;
+   const targetMove={...currentMove,range:"single",targetEntityId:entry.entityId};
+   await execute(side,index,targetMove,order,{targetPart:true});
+  }
+  a.switchedIn=false;
+  renderBattle();
   return;
  }
 
@@ -5528,11 +5726,13 @@ async function startBattle(){
   mode:"single",
   player:{
    team:[makeFighter(selectedCharacter)],
-   activeIndex:0
+   activeIndex:0,
+   summons:[]
   },
   cpu:{
    team:[makeFighter(enemy)],
-   activeIndex:0
+   activeIndex:0,
+   summons:[]
   },
   turn:1,
   phase:"intro",
@@ -6445,8 +6645,8 @@ function v24BeginOnlineBattle(){
  });
  battle={
   mode:"team",
-  player:{team:makeTeam(v24Lineup,v24DraftClasses,true),roster:v24DraftSix.slice(),activeIndex:0},
-  cpu:{team:makeTeam(window.onlineOpponentLineup,v24CpuClasses,false),roster:v24CpuSix.slice(),activeIndex:0},
+  player:{team:makeTeam(v24Lineup,v24DraftClasses,true),roster:v24DraftSix.slice(),activeIndex:0,summons:[]},
+  cpu:{team:makeTeam(window.onlineOpponentLineup,v24CpuClasses,false),roster:v24CpuSix.slice(),activeIndex:0,summons:[]},
   turn:1,phase:"intro",logs:[],history:[],copiedKeys:new Set(),field:null,totalUltimateUses:0,partyEvasionTurns:{player:0,cpu:0}
  };
  ["player","cpu"].forEach(side=>battle[side].team.forEach(f=>{if(f.id==="merlin")f.hp=60;}));
@@ -6585,8 +6785,8 @@ function v24BeginBattle(){
  });
  battle={
   mode:"team",
-  player:{team:makeTeam(v24Lineup,v24DraftClasses),roster:v24DraftSix.slice(),activeIndex:0},
-  cpu:{team:makeTeam(cpuLineup,v24CpuClasses),roster:v24CpuSix.slice(),activeIndex:0},
+  player:{team:makeTeam(v24Lineup,v24DraftClasses),roster:v24DraftSix.slice(),activeIndex:0,summons:[]},
+  cpu:{team:makeTeam(cpuLineup,v24CpuClasses),roster:v24CpuSix.slice(),activeIndex:0,summons:[]},
   turn:1,phase:"intro",logs:[],history:[],copiedKeys:new Set(),field:null,totalUltimateUses:0,partyEvasionTurns:{player:0,cpu:0}
  };
  ["player","cpu"].forEach(side=>{
@@ -7105,7 +7305,7 @@ function pfRenderSkillEditor(){
   }
   const selected=activeId==="francesca"?pfDraftSkills[activeId][activeForm]:pfDraftSkills[activeId];
   const available=pfAvailableMoves(activeId,activeId==="francesca"?activeForm:null);
-  list.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin:7px 0 10px"><b>${pfEscape(DATA[activeId].name)}${activeId==="francesca"?" · "+(activeForm==="male"?"남성 폼":"여성 폼"):""} · 기술 선택</b><b style="color:${selected.length===4?"#8ee6c1":"#f0d28a"}">${selected.length}/4</b></div><div style="display:grid;gap:6px">${available.map(m=>{const on=selected.includes(m.id);return `<button type="button" data-skill="${pfEscape(m.id)}" style="text-align:left;padding:10px;border-radius:9px;border:1px solid ${on?"#62d8d0":"#40536d"};background:${on?"#1d4650":"#0d1a2b"};color:#eef5ff"><div style="display:flex;justify-content:space-between;gap:8px"><b>${pfEscape(m.name)}</b><b>${on?"✓":"＋"}</b></div><small style="display:block;color:${pfClassSkillForMove(m)?"#f0cf86":"#a9bfd8"};margin-top:4px">${pfSkillOriginLabel(m)} · ${m.type==="status"?"변화":m.type==="special"?"특수":"물리"}${m.type!=="status"?` · 위력 ${m.power||"특수효과"} · 명중 ${m.accuracy}%`:""} · PP ${m.pp===null?"미정":m.pp} · 우선도 ${m.priority}</small><small style="display:block;color:#c2d1e4;margin-top:4px">${pfEscape(m.desc)}</small></button>`;}).join("")}</div>`;
+  list.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin:7px 0 10px"><b>${pfEscape(DATA[activeId].name)}${activeId==="francesca"?" · "+(activeForm==="male"?"남성 폼":"여성 폼"):""} · 기술 선택</b><b style="color:${selected.length===4?"#8ee6c1":"#f0d28a"}">${selected.length}/4</b></div><div style="display:grid;gap:6px">${available.map(m=>{const on=selected.includes(m.id);return `<button type="button" data-skill="${pfEscape(m.id)}" style="text-align:left;padding:10px;border-radius:9px;border:1px solid ${on?"#62d8d0":"#40536d"};background:${on?"#1d4650":"#0d1a2b"};color:#eef5ff"><div style="display:flex;justify-content:space-between;gap:8px"><b>${pfEscape(m.name)}</b><b>${on?"✓":"＋"}</b></div><small style="display:block;color:${pfClassSkillForMove(m)?"#f0cf86":"#a9bfd8"};margin-top:4px">${pfSkillOriginLabel(m)} · ${m.type==="status"?"변화":m.type==="special"?"특수":"물리"}${m.range?` · ${m.range==="all"?"전체":"단일"} · ${m.contact?"접촉":"비접촉"}`:""}${m.type!=="status"?` · 위력 ${m.power||"특수효과"} · 명중 ${m.accuracy}%`:""} · PP ${m.pp===null?"미정":m.pp} · 우선도 ${m.priority}</small><small style="display:block;color:#c2d1e4;margin-top:4px">${pfEscape(m.desc)}</small></button>`;}).join("")}</div>`;
   list.querySelectorAll("[data-skill]").forEach(b=>b.onclick=()=>{const id=b.dataset.skill,arr=activeId==="francesca"?pfDraftSkills[activeId][activeForm]:pfDraftSkills[activeId];if(arr.includes(id)){if(activeId==="francesca")pfDraftSkills[activeId][activeForm]=arr.filter(x=>x!==id);else pfDraftSkills[activeId]=arr.filter(x=>x!==id);}else if(arr.length<4){arr.push(id);}else{alert("기술은 폼마다 정확히 4개까지 장착할 수 있어.");}draw();});
  }
  draw();
@@ -7208,7 +7408,7 @@ v24BeginBattle=function(){
  if(!pfChoosingSavedParty){pfOriginalBeginBattle();return;}
  const cpuLineup=v24CpuSix.slice(0,6).sort(()=>Math.random()-.5).slice(0,3);
  const makeTeam=(ids,classMap,isMine)=>ids.map(id=>{const f=makeFighter(id);f.className=classMap[id]||null;if(isMine){pfApplyEV(f,pfDraftEVs[id]);pfApplyLoadout(f,pfDraftSkills[id]);pfApplyItem(f,pfDraftItems[id]);}return f;});
- battle={mode:"team",player:{team:makeTeam(v24Lineup,v24DraftClasses,true),roster:v24DraftSix.slice(),activeIndex:0},cpu:{team:makeTeam(cpuLineup,v24CpuClasses,false),roster:v24CpuSix.slice(),activeIndex:0},turn:1,phase:"intro",logs:[],history:[],copiedKeys:new Set(),field:null,totalUltimateUses:0,partyEvasionTurns:{player:0,cpu:0}};
+ battle={mode:"team",player:{team:makeTeam(v24Lineup,v24DraftClasses,true),roster:v24DraftSix.slice(),activeIndex:0,summons:[]},cpu:{team:makeTeam(cpuLineup,v24CpuClasses,false),roster:v24CpuSix.slice(),activeIndex:0,summons:[]},turn:1,phase:"intro",logs:[],history:[],copiedKeys:new Set(),field:null,totalUltimateUses:0,partyEvasionTurns:{player:0,cpu:0}};
  ["player","cpu"].forEach(side=>battle[side].team.forEach(f=>{if(f.id==="merlin")f.hp=60;}));
  busy=true;selectedMove=null;clearFX();closeSystemModal();
  for(const id of ["playerArt","enemyArt","playerInfo","enemyInfo"])$(id).dataset.id="";
@@ -7390,7 +7590,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.44.10";
+const PF_BUILD_VERSION="v0.44.11";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -7831,7 +8031,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='FATE <span>GRAND</span><br><em>OPERATION</em>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.10';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.11';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
