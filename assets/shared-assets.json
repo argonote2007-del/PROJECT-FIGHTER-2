@@ -1,5 +1,5 @@
 {
-  "version": 1797261428803,
+  "version": 1798203713579,
   "art": {
     "gilgamesh": {
       "path": "assets/shared/art/gilgamesh.png",
@@ -44,6 +44,10 @@
     "francesca__transform": {
       "path": "assets/shared/art-transform/francesca.png",
       "name": "프랑수아 / 프란체스카 프렐라티 · 변신 일러스트"
+    },
+    "sakamotoRyoma": {
+      "path": "assets/shared/art/sakamotoRyoma.png",
+      "name": "사카모토 료마 · 일반 일러스트"
     },
     "asta": {
       "path": "assets/shared/art/asta.png",
@@ -108,6 +112,10 @@
     "qinShiHuang": {
       "path": "assets/shared/art/qinShiHuang.png",
       "name": "시황제 · 일반 일러스트"
+    },
+    "summon__oryo": {
+      "path": "assets/shared/art/summon__oryo.png",
+      "name": "오료 · 소환수 일러스트"
     }
   },
   "vfx": {
