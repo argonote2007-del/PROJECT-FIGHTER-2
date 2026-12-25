@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fate Grand Operation · v0.44.11</title>
+<title>Fate Grand Operation · v0.44.14</title>
 <meta name="apple-mobile-web-app-title" content="Fate Grand Operation">
 <link rel="apple-touch-icon" href="./icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -124,7 +124,8 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 .summonInfoItem small{display:block;margin-top:3px;color:#ffcf91;font-size:7px;line-height:1.2}
 .summonArtLayer{position:absolute;z-index:5;right:0;bottom:8%;width:42%;height:58%;display:flex;align-items:flex-end;justify-content:flex-end;gap:3px;pointer-events:none}
 .summonArtCard{min-width:0;max-width:48%;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding:4px 2px;border:1px solid #9cb4d0a8;border-radius:8px;background:linear-gradient(160deg,#14253bd9,#07101de8);box-shadow:0 5px 14px #0008}
-.summonVisual{font-size:clamp(25px,7vw,45px);line-height:1.1;filter:drop-shadow(0 0 8px #b8d9ff)}
+.summonVisual{width:100%;height:clamp(54px,13vw,92px);display:flex;align-items:center;justify-content:center;font-size:clamp(25px,7vw,45px);line-height:1.1;filter:drop-shadow(0 0 8px #b8d9ff)}
+.summonVisual img{width:100%;height:100%;object-fit:contain;display:block;border-radius:8px;}
 .summonArtCard b{max-width:100%;font-size:8px;text-align:center;overflow-wrap:anywhere;color:#f3f7ff}
 .playerArt.hasSummons>.portrait,.enemyArt.hasSummons>.portrait{width:68%;margin-right:auto}
 
@@ -363,7 +364,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.44.11 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.44.14 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -391,7 +392,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
   </div>
   <p class="foldInfo" id="artSummary"></p>
   <div class="foldContent hidden" id="artContent">
-   <p>분류와 관계없이 모든 캐릭터의 이미지를 등록할 수 있습니다.</p>
+   <p>분류와 관계없이 캐릭터와 소환수의 이미지를 각각 등록할 수 있습니다.</p>
    <div class="uploadGrid" id="artUploads"></div>
    <p id="status">이미지 저장소 확인 중...</p>
   </div>
@@ -495,7 +496,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.11 · FIGHTER FORM CONTROL FIX</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.14 · RYOMA & SUMMON ART</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -584,7 +585,7 @@ fate:{
   subtitle:"페이트",
   icon:"♛",
   color:"#f5cb62",
-  characters:["gilgamesh","enkidu","richard","merlin","morgan","altria","siegfried","qinShiHuang","cuChulainn","karna","emiya","senjiMuramasa","francesca"]
+  characters:["gilgamesh","enkidu","richard","merlin","morgan","altria","siegfried","qinShiHuang","cuChulainn","karna","emiya","senjiMuramasa","francesca","sakamotoRyoma"]
  },
  mh:{
   name:"MONSTER HUNTER",subtitle:"몬스터 헌터",icon:"✦",color:"#d78b62",
@@ -767,6 +768,20 @@ const DATA={
    M("francescaFolly","사람의 우행을 축복한다",0,3,100,2,"special","자신과 상대를 모두 공격한다. 각 대상은 자신의 공격·방어·특공·특방·스피드 랭크 하락량 합계 × 25의 피해를 받는다.",1,{effect:"francescaFolly",ultimate:true,formOnly:"male"})
   ]
  },
+ sakamotoRyoma:{
+  name:"사카모토 료마",title:"with 오료",color:"#6fb6c9",
+  trait:"오료 — 전투에 처음 등장하면 자신의 필드에 오료를 소환한다. 오료가 이미 존재하거나 한 번 쓰러진 뒤에는 다시 소환되지 않는다. 료마가 교체되어도 오료는 필드에 남는다.",
+  stats:{hp:175,atk:90,def:95,tec:63,res:90,spd:113},
+  resource:"오료 연계",max:0,
+  resourceDesc:"오료는 독립적인 소환수로 필드에 남는다. 료마가 공격한 대상에게 괴력을 사용하며, 특정 기술은 오료의 행동을 강화하거나 변경한다.",
+  moves:[
+   M("ryomaAmasakahoko","아마사카호코",80,12,100,0,"physical","물리 위력 80의 단일 접촉 공격.",1,{range:"single",contact:true}),
+   M("ryomaDragon","유신의 용",0,10,100,4,"status","이번 턴 료마는 모든 피해를 받지 않는다. 오료는 상대의 무작위 적 하나에게 괴력을 사용한다. 연속해서 사용할 수 없다.",1,{effect:"ryomaDragon",cooldownTurns:2}),
+   M("ryomaSkyDragon","하늘을 나는 용과 같이",0,6,100,0,"status","이번 턴 오료의 괴력이 전체 공격으로 바뀌고 주는 피해가 1.5배가 된다.",1,{effect:"ryomaSkyDragon"}),
+   M("ryomaSea","그대여 너른 바다를 정복하라",0,1,100,0,"status","자신의 공격과 특공을 0으로 만든다. 필드의 오료의 공격과 스피드를 각각 2배로 한다.",1,{effect:"ryomaSea"})
+  ]
+ },
+
  /* ====================== BLACK CLOVER ====================== */
  asta:{
   name:"아스타",title:"다섯 잎의 마도서",color:"#8acb83",
@@ -944,7 +959,7 @@ const CLASS_ELIGIBILITY={
  richard:["세이버","라이더","버서커","룰러"],
  morgan:["캐스터","버서커","룰러"],altria:["세이버"],
   siegfried:["세이버"],qinShiHuang:["룰러","캐스터"],francesca:["캐스터"],
-  cuChulainn:["랜서","세이버","라이더","캐스터","버서커"],
+  cuChulainn:["랜서","세이버","라이더","캐스터","버서커"],sakamotoRyoma:["랜서","라이더"],
  malzeno:["랜서","세이버"],safi:["캐스터","버서커","포리너"],
  legiana:["랜서","얼터에고"],violetRathian:["랜서","어새신","프리텐더"]
 };
@@ -1111,7 +1126,7 @@ let audio=null;
 let profileOpen=false;
 let previousFocus=null;
 let allocationValue=150;
-const art={},transformArt={},transformFormArt={},vfx={},itemArt={},artVersion={};
+const art={},transformArt={},transformFormArt={},summonArt={},vfx={},itemArt={},artVersion={};
 window.pfAssetAdmin=false;
 
 function active(side){
@@ -1506,11 +1521,43 @@ let pfSummonSerial=0;
 function pfEnsureSummonList(side){
  if(!battle||!battle[side])return [];
  if(!Array.isArray(battle[side].summons))battle[side].summons=[];
+ if(!battle[side].summonFlags||typeof battle[side].summonFlags!=="object")battle[side].summonFlags={};
  return battle[side].summons;
 }
 function pfLiveSummons(side){
  return pfEnsureSummonList(side).filter(entity=>entity&&Number(entity.hp)>0);
 }
+function pfGetOryo(side){return pfLiveSummons(side).find(entity=>entity&&entity.kind==="oryo")||null;}
+function pfSummonOryo(side,owner){
+ const summons=pfEnsureSummonList(side),flags=battle[side].summonFlags;
+ if(flags.oryoSummoned||summons.some(entity=>entity&&entity.kind==="oryo"))return false;
+ flags.oryoSummoned=true;
+ const entity={entityId:"oryo_"+(side)+"_"+(++pfSummonSerial),id:"oryo",kind:"oryo",name:"오료",ownerId:owner.id,
+  hp:180,maxHp:180,stats:{hp:180,atk:120,def:80,tec:55,res:80,spd:125},baseStats:{hp:180,atk:120,def:80,tec:55,res:80,spd:125},
+  ranks:{atk:0,def:0,tec:0,res:0,spd:0},shield:0,sleeping:false,frozen:false,burned:false,paralyzed:false,
+  poisonType:null,poisoned:0,isSummon:true,actionMode:"ryoma",ryomaBoostThisTurn:false,pp:10};
+ summons.push(entity);
+ log("사카모토 료마의 특성 발동! 오료가 필드에 소환되었다.");
+ announce("오료 등장!");
+ renderBattle();
+ return true;
+}
+function pfHandleFighterEntry(side,f){
+ if(f&&f.id==="sakamotoRyoma")pfSummonOryo(side,f);
+}
+function pfSummonArtSlot(){
+ const box=document.createElement("label");box.className="uploadSlot";
+ const title=document.createElement("b");title.textContent="오료 · 소환수 일러스트";
+ const input=document.createElement("input");input.type="file";input.accept="image/*";input.disabled=!window.pfAssetAdmin;
+ input.onchange=async()=>{const file=input.files&&input.files[0];if(!file||!file.type.startsWith("image/"))return;
+  if(!window.pfAssetAdmin){$("status").textContent="이미지 등록은 GitHub 저장소에서 관리합니다.";input.value="";return;}
+  try{await dbWrite("summon-art:oryo",file);setURL(summonArt,"oryo",file);$("status").textContent="오료의 소환수 일러스트 저장 완료. ZIP 내보내기로 GitHub에 반영해 줘.";}
+  catch(e){$("status").textContent="이미지 저장 실패: "+(e.message||e);}
+  if(battle)renderBattle();input.value="";
+ };
+ box.append(title,input);$("artUploads").appendChild(box);
+}
+
 function pfCreateSubstitute(side,owner){
  const summons=pfEnsureSummonList(side);
  if(summons.some(entity=>entity&&entity.kind==="substitute"&&entity.hp>0)){
@@ -1563,9 +1610,9 @@ function pfSummonInfoHTML(side){
  const entities=pfLiveSummons(side);
  if(!entities.length)return "";
  return `<div class="summonInfo">${entities.map(entity=>{
-  const pct=Math.max(0,Math.min(100,Number(entity.hp)||0))/Math.max(1,Number(entity.maxHp)||1)*100;
+  const pct=Math.max(0,Math.min(100,((Number(entity.hp)||0)/Math.max(1,Number(entity.maxHp)||1))*100));
   const status=pfSummonStatusText(entity);
-  return `<div class="summonInfoItem"><div class="summonInfoTop"><b>${entity.name}</b><span>HP ${entity.hp} / ${entity.maxHp}</span></div><div class="summonHpTrack"><i style="width:${pct}%"></i></div>${status?`<small>${status}</small>`:""}</div>`;
+  return `<div class="summonInfoItem"><div class="summonInfoTop"><b>${entity.name}</b><span>HP ${entity.hp} / ${entity.maxHp}${entity.kind==="oryo"?` · 괴력 PP ${entity.pp}/10`:""}</span></div><div class="summonHpTrack"><i style="width:${pct}%"></i></div>${status?`<small>${status}</small>`:""}</div>`;
  }).join("")}</div>`;
 }
 function pfRenderSummonArt(side){
@@ -1577,7 +1624,7 @@ function pfRenderSummonArt(side){
  if(!entities.length){if(layer)layer.remove();return;}
  if(!layer){layer=document.createElement("div");layer.className="summonArtLayer";box.appendChild(layer);}
  layer.innerHTML=entities.map(entity=>`<div class="summonArtCard" data-summon-id="${entity.entityId}">
-  <div class="summonVisual">${entity.kind==="substitute"?"🪆":"✦"}</div>
+  <div class="summonVisual">${entity.kind==="substitute"?"🪆":(summonArt[entity.id]?`<img src="${summonArt[entity.id]}" alt="${entity.name}" draggable="false">`:"✦")}</div>
   <b>${entity.name}</b>
  </div>`).join("");
 }
@@ -2184,8 +2231,10 @@ async function restoreAssets(){
    }
   }
 
+  const oryoArtBlob=await dbRead("summon-art:oryo");
+  if(oryoArtBlob)setURL(summonArt,"oryo",oryoArtBlob);
   $("status").textContent=
-   `캐릭터 이미지 ${a}/${IDS.length}개 복원 완료.`;
+   `캐릭터 이미지 ${a}/${IDS.length}개 및 소환수 이미지 복원 완료.`;
 
   renderCards();
 
@@ -2284,6 +2333,7 @@ function renderArtUploads(){
    });
   }
  });
+ pfSummonArtSlot();
 }
 
 function renderVFXLibrary(){
@@ -2779,6 +2829,7 @@ async function v44ApplySwitchPhase(side,targetIndex){
   actor.pendingFrancescaForm=null;actor.pendingFrancescaFormPP=null;actor.pendingFrancescaFormPPs=null;
   battle[side].activeIndex=targetIndex;
   target.switchedIn=true;
+  pfHandleFighterEntry(side,target);
  });
  window.__pfSuppressOnlineBattleMessage=true;
  try{log(actor.name+"이(가) 물러나고 "+target.name+"이(가) 출전했다. 교체로 이번 턴 행동을 소비했다.");}
@@ -3824,6 +3875,7 @@ function heal(f,amount){
 
 function applyDamage(target,amount,source,flags=null){
  if(!target||target.hp<=0)return 0;
+ if(target.ryomaImmuneThisTurn){log(target.name+"은(는) 유신의 용 효과로 이번 턴 피해를 받지 않는다.");return 0;}
 
  if(target.airborne&&source&&source!==target&&!(flags&&flags.unavoidable)){
   log(target.name+"은(는) 공중에 있어 상대의 공격을 피했다!");
@@ -4345,10 +4397,10 @@ async function playOnlineFX(side,user,m,hit,onImpact){
  const showHostFXDiag=(message,isError=false)=>{
   const node=document.getElementById("pfBuildDiag");
   if(node){
-   node.textContent="BUILD v0.44.11 · HOST · "+message;
+   node.textContent="BUILD v0.44.14 · HOST · "+message;
    node.style.color=isError?"#ff8d9d":"#aee3f0";
   }
-  console.log("[PF v0.44.11]",message);
+  console.log("[PF v0.44.14]",message);
  };
  const isOnlineHost=!!window.onlineBattleActive&&window.onlineRole==="host";
  const hasPublisher=typeof window.onlinePublishAnimationStart==="function";
@@ -4576,6 +4628,23 @@ function activateStatus(side,actor,target,move){
  }
 
  const sourceId=move.sourceId||actor.id;
+
+ if(actor.id==="sakamotoRyoma"&&move.effect==="ryomaDragon"){
+  actor.ryomaImmuneThisTurn=true;
+  log("유신의 용! 사카모토 료마는 이번 턴 모든 피해를 받지 않는다.");
+  announce("유신의 용 — 피해 무효!");return;
+ }
+ if(actor.id==="sakamotoRyoma"&&move.effect==="ryomaSkyDragon"){
+  const oryo=pfGetOryo(side);
+  if(oryo){oryo.ryomaBoostThisTurn=true;log("하늘을 나는 용과 같이! 오료의 괴력이 전체 공격으로 바뀌고 피해량이 1.5배가 된다.");announce("오료 — 괴력 강화!");}
+  else{log("오료가 필드에 없어 강화할 수 없다.");announce("오료 없음!");}return;
+ }
+ if(actor.id==="sakamotoRyoma"&&move.effect==="ryomaSea"){
+  actor.stats.atk=0;actor.stats.tec=0;actor.baseStats.atk=0;actor.baseStats.tec=0;
+  const oryo=pfGetOryo(side);
+  if(oryo){oryo.stats.atk*=2;oryo.stats.spd*=2;oryo.baseStats.atk*=2;oryo.baseStats.spd*=2;}
+  log("그대여 너른 바다를 정복하라! 료마의 공격과 특공이 0이 되고, 오료의 공격과 스피드가 2배가 되었다.");announce("너른 바다를 정복하라!");return;
+ }
 
  if(move.effect==="sharedSubstitute"){
   pfCreateSubstitute(side,actor);
@@ -4934,6 +5003,7 @@ async function execute(side,index,moveOverride,order,internal={}){
 
  if(!m)return;
  const targetPart=!!internal.targetPart;
+ if(a.id==="sakamotoRyoma"&&!targetPart&&m.type!=="status")a._ryomaTargetEntityId=null;
  if(m.range==="single"){
   const opposingSummons=pfLiveSummons(other);
   const substitute=opposingSummons.find(entity=>entity.kind==="substitute");
@@ -4942,6 +5012,7 @@ async function execute(side,index,moveOverride,order,internal={}){
   else if(m.targetEntityId)d=pfFindTargetEntity(other,m.targetEntityId);
   else if(opposingSummons.length&&side==="cpu")d=opposingSummons[rand(opposingSummons.length)]||d;
  }
+ if(a.id==="sakamotoRyoma"&&!targetPart&&m.type!=="status")a._ryomaTargetEntityId=(d&&d.isSummon)?d.entityId:"active";
 
  if(!targetPart&&a.skipNextAction){
   a.skipNextAction=false;
@@ -5018,6 +5089,7 @@ async function execute(side,index,moveOverride,order,internal={}){
  if(!targetPart){
   recordSkill(a,m);
   a._actedThisTurn=true;
+  if(a.id==="sakamotoRyoma")a._ryomaAttackTriggerThisTurn=(m.effect==="ryomaDragon"||m.effect==="ryomaSkyDragon"||m.type!=="status");
   /* 기술명을 먼저 보여주고 읽을 시간을 준 뒤 공격 연출을 시작한다. */
   announce(a.name+"의 "+m.name+"!");
   await captionDelay(1000);
@@ -5149,7 +5221,7 @@ async function execute(side,index,moveOverride,order,internal={}){
    const target=side==="cpu"?(()=>{const i=battle[side].team.findIndex((f,j)=>j!==battle[side].activeIndex&&f.hp>0);return i<0?null:{f:battle[side].team[i],i};})():await v24PartyTargetPicker(side,battle[side].activeIndex);
    if(!target||!target.f||target.f.hp<=0)return;
    heal(a,Math.floor(a.maxHp/4));
-   await v44AnimateCharacterSwitch(side,()=>{a.switchedIn=false;battle[side].activeIndex=target.i;target.f.switchedIn=true;});
+   await v44AnimateCharacterSwitch(side,()=>{a.switchedIn=false;battle[side].activeIndex=target.i;target.f.switchedIn=true;pfHandleFighterEntry(side,target.f);});
    log("재정비! 쿠 훌린이 HP를 회복하고 "+target.f.name+"과(와) 교체했다.");announce("재정비 — 교체!");renderBattle();await v24ResolveFaints();return;
   }
 
@@ -5485,6 +5557,8 @@ function endTurnEffects(){
 
  p.perfectGuard=false;
  e.perfectGuard=false;
+ if(p&&p.ryomaImmuneThisTurn)p.ryomaImmuneThisTurn=false;
+ if(e&&e.ryomaImmuneThisTurn)e.ryomaImmuneThisTurn=false;
 
  renderBattle();
 }
@@ -5504,6 +5578,7 @@ async function beginTurn(){
  }
  const p=active("player");
  const e=active("cpu");
+ pfHandleFighterEntry("player",p);pfHandleFighterEntry("cpu",e);
  for(const f of [p,e])if(f)f.tookDamageThisTurn=false;
 
  /* 마그나 특성은 해당 턴 시작 시 HP가 최대였는지 판정한다.
@@ -5558,6 +5633,48 @@ async function beginTurn(){
 /* =========================================================
    TURN ORDER / MAIN TURN
 ========================================================= */
+
+async function pfResolveOryoAction(side,usedMove){
+ const owner=active(side),oryo=pfGetOryo(side);
+ if(!owner||owner.id!=="sakamotoRyoma"||!oryo||oryo.hp<=0)return;
+ if(!owner._ryomaAttackTriggerThisTurn){oryo.ryomaBoostThisTurn=false;return;}
+ owner._ryomaAttackTriggerThisTurn=false;
+ const enemySide=side==="player"?"cpu":"player";
+ let targets=[];
+ if(usedMove&&usedMove.effect==="ryomaDragon"){
+  const pool=pfTargetEntities(enemySide).filter(entry=>entry.entity&&entry.entity.hp>0);
+  if(pool.length)targets=[pool[rand(pool.length)]];
+  log("유신의 용의 연계! 오료가 상대의 무작위 적을 노린다.");
+ }else if(usedMove&&usedMove.effect==="ryomaSkyDragon"){
+  targets=pfTargetEntities(enemySide).filter(entry=>entry.entity&&entry.entity.hp>0);
+  log("하늘을 나는 용과 같이의 연계! 오료가 모든 적에게 강화된 괴력을 사용한다.");
+ }else if(usedMove&&usedMove.type!=="status"){
+  const targetId=owner._ryomaTargetEntityId||"active";
+  const target=targetId==="active"?active(enemySide):pfLiveSummons(enemySide).find(entity=>entity.entityId===targetId);
+  if(target&&target.hp>0)targets=[{entityId:targetId,entity:target}];
+ }
+ if(!targets.length){oryo.ryomaBoostThisTurn=false;return;}
+ if(Number(oryo.pp)<=0){log("오료의 괴력 PP가 모두 소진되어 행동할 수 없다.");oryo.ryomaBoostThisTurn=false;return;}
+ const boosted=!!oryo.ryomaBoostThisTurn;
+ const move={id:"oryoStrength",name:"괴력",type:"physical",power:95,accuracy:90,pp:10,priority:0,range:boosted?"all":"single",contact:true};
+ if(boosted)targets=pfTargetEntities(enemySide).filter(entry=>entry.entity&&entry.entity.hp>0);
+ oryo.pp=Math.max(0,Number(oryo.pp)-1);
+ log("오료의 행동! 괴력을 사용한다. (우선도 0 · 스피드 "+(Number(oryo.stats&&oryo.stats.spd)||0)+")");
+ announce("오료의 괴력!");
+ await captionDelay(1000);
+ for(const entry of targets){
+  const target=entry.entity;if(!target||target.hp<=0)continue;
+  if(Math.random()*100>=getAccuracy(move)){log("오료의 괴력이 빗나갔다!");continue;}
+  let amount=damageOf(oryo,target,move,"physical");
+  if(boosted)amount=Math.floor(amount*1.5);
+  const actual=applyDamage(target,amount,oryo,{movePower:95});
+  if(actual>0)damageFloat(enemySide,actual,"#7ec6d6");
+  log("오료의 괴력! "+target.name+"에게 "+actual+" 피해!"+(boosted?" (전체 공격 · 피해 1.5배)":""));
+ }
+ oryo.ryomaBoostThisTurn=false;
+ renderBattle();
+ await captionDelay(650);
+}
 
 async function playTurn(index,moveOverride){
  if(!battle||busy||battle.phase!=="select")return;
@@ -5691,6 +5808,8 @@ async function playTurn(index,moveOverride){
   if(battle.mode==="team"&&battle.turnInterruptedByFaint)break;
  }
 
+ if(active("player")&&active("player").id==="sakamotoRyoma")await pfResolveOryoAction("player",playerMove);
+ if(active("cpu")&&active("cpu").id==="sakamotoRyoma")await pfResolveOryoAction("cpu",enemyMove);
  if(active("player").hp>0&&active("cpu").hp>0){
   endTurnEffects();
   if(battle.mode==="team")await v24ResolveFaints();
@@ -5915,6 +6034,8 @@ window.collectLocalPFAssets=async()=>{
   }
   if(id==="nahat")for(const form of ["카니스","에쿠스","페리스","가루스"]){const blob=await dbRead("art-transform:nahat:"+form);if(blob)items.push({path:"art-transform/nahat__"+form,blob,name:"나하트 · "+form,kind:"nahatForm",id:form});}
  }
+ const oryoArtBlob=await dbRead("summon-art:oryo");
+ if(oryoArtBlob)items.push({path:"art/oryo",blob:oryoArtBlob,name:"오료 · 소환수 일러스트",kind:"summonArt",id:"oryo"});
  for(const itemId of Object.keys(PF_ITEMS)){
   const blob=await dbRead("item:"+itemId);
   if(blob)items.push({path:"items/"+itemId,blob,name:PF_ITEMS[itemId].name+" · 도구 일러스트",kind:"item",id:itemId});
@@ -5984,11 +6105,11 @@ async function exportLocalPFAssetsZip(){
   const files=[];
   for(const item of items){
    const ext=pfBlobExtension(item.blob);
-   const group=item.kind==="art"||item.kind==="artTransform"||item.kind==="nahatForm"?"art":item.kind==="vfx"?"vfx":item.kind==="item"?"items":"backgrounds";
+   const group=item.kind==="art"||item.kind==="artTransform"||item.kind==="nahatForm"||item.kind==="summonArt"?"art":item.kind==="vfx"?"vfx":item.kind==="item"?"items":"backgrounds";
    const fileGroup=(item.kind==="artTransform"||item.kind==="nahatForm")?"art-transform":group;
    const nahatFormSlug={"카니스":"canis","에쿠스":"equus","페리스":"felis","가루스":"garus"};
-   const filePath="assets/shared/"+fileGroup+"/"+(item.kind==="nahatForm"?"nahat__"+(nahatFormSlug[item.id]||item.id):item.id.replace(":","__"))+"."+ext;
-   const key=item.kind==="vfx"?item.id.replace(":","__"):item.kind==="artTransform"?item.id+"__transform":item.kind==="nahatForm"?"nahat__"+(nahatFormSlug[item.id]||item.id):item.id;
+   const filePath="assets/shared/"+fileGroup+"/"+(item.kind==="nahatForm"?"nahat__"+(nahatFormSlug[item.id]||item.id):item.kind==="summonArt"?"summon__"+item.id:item.id.replace(":","__"))+"."+ext;
+   const key=item.kind==="vfx"?item.id.replace(":","__"):item.kind==="artTransform"?item.id+"__transform":item.kind==="nahatForm"?"nahat__"+(nahatFormSlug[item.id]||item.id):item.kind==="summonArt"?"summon__"+item.id:item.id;
    manifest[group][key]={path:filePath,name:item.name};
    if(item.kind==="background"&&item.fieldIds&&item.fieldIds.length)
     manifest[group][key].fieldIds=item.fieldIds;
@@ -6010,6 +6131,7 @@ async function exportLocalPFAssetsZip(){
  const options=[];
  options.push({value:"",label:"저장 위치 선택..."});
  options.push({group:"캐릭터 일반 일러스트",items:IDS.map(id=>({value:"art|"+id,label:DATA[id].name+" · 일반"}))});
+ options.push({group:"소환수 일러스트",items:[{value:"summonArt|oryo",label:"오료 · 소환수 일러스트"}]});
  const transformIds=IDS.filter(id=>DATA[id]&&DATA[id].transform);
  options.push({group:"나하트 변신 폼 일러스트",items:["카니스","에쿠스","페리스","가루스"].map(form=>({value:"nahatForm|"+form,label:"나하트 · "+form}))});
  if(transformIds.length)options.push({group:"캐릭터 변신 일러스트",items:transformIds.map(id=>({value:"artTransform|"+id,label:DATA[id].name+" · 변신"}))});
@@ -6068,6 +6190,9 @@ async function exportLocalPFAssetsZip(){
     if(!file.type.startsWith("image/"))continue;
     if(kind==="art"){
      await dbWrite(id,file);setURL(art,id,file);
+    }else if(kind==="summonArt"){
+     if(id!=="oryo")throw new Error("존재하지 않는 소환수입니다: "+id);
+     await dbWrite("summon-art:"+id,file);setURL(summonArt,id,file);
     }else if(kind==="nahatForm"){
      const form=id;await dbWrite("art-transform:nahat:"+form,file);setURL(transformFormArt,"nahat:"+form,file);
     }else if(kind==="artTransform"){
@@ -6114,7 +6239,13 @@ window.applyCloudPFAssets=async(data)=>{
  const artData=data.art||{};
  for(const [assetKey,meta] of Object.entries(artData)){
   if(!meta||!meta.url)continue;
-  if(String(assetKey).normalize("NFC").startsWith("nahat__")){
+  if(String(assetKey).normalize("NFC").startsWith("summon__")){
+   const summonId=String(assetKey).normalize("NFC").slice(8);
+   if(summonId!=="oryo")continue;
+   summonArt[summonId]=meta.url;
+   artVersion["summon:"+summonId]=(artVersion["summon:"+summonId]||0)+1;
+   cacheBlob(meta.url,"summon-art:"+summonId);
+  }else if(String(assetKey).normalize("NFC").startsWith("nahat__")){
    const rawForm=String(assetKey).normalize("NFC").slice(7);
    const nahatFormAliases={"카니스":"카니스","에쿠스":"에쿠스","페리스":"페리스","가루스":"가루스",canis:"카니스",equus:"에쿠스",felis:"페리스",garus:"가루스"};
    const form=nahatFormAliases[rawForm];
@@ -6857,7 +6988,7 @@ function v24RenderSwitchIcon(){
    francescaButton.type="button";
    francescaButton.id="v44FormBtnPersistent";
    francescaButton.className="v29TransformBtn v44FormBtn";
-   francescaButton.style.cssText="position:absolute;right:8px;bottom:14px;z-index:40;min-width:112px;min-height:34px;padding:6px 9px;border:1px solid #73d9e8;border-radius:8px;background:linear-gradient(145deg,#17394aee,#0b1725ee);color:#bff8ff;font-size:10px;font-weight:1000;box-shadow:0 3px 10px #0009;";
+   francescaButton.style.cssText="position:absolute;left:8px;bottom:14px;z-index:40;min-width:112px;min-height:34px;padding:6px 9px;border:1px solid #73d9e8;border-radius:8px;background:linear-gradient(145deg,#17394aee,#0b1725ee);color:#bff8ff;font-size:10px;font-weight:1000;box-shadow:0 3px 10px #0009;";
    francescaButton.onclick=v44ToggleFrancescaForm;
    playerLeft.appendChild(francescaButton);
   }
@@ -6953,7 +7084,7 @@ async function v24ResolveFaints(){
   if(!reserves.length)continue;
   if(side==="player")await v24ChooseReplacement();
   else{
-   const next=reserves[0];await v44AnimateCharacterSwitch("cpu",()=>{battle.cpu.activeIndex=next.i;next.f.switchedIn=true;});
+   const next=reserves[0];await v44AnimateCharacterSwitch("cpu",()=>{battle.cpu.activeIndex=next.i;next.f.switchedIn=true;pfHandleFighterEntry("cpu",next.f);});
    log("상대가 "+next.f.name+"을(를) 출전시켰다.");
    renderBattle();
   }
@@ -7091,7 +7222,7 @@ execute=async function(side,index,moveOverride,order){
    let next=null;
    await v44AnimateCharacterSwitch(side,()=>{
     actor.switchedIn=false;actor.ranks={...(actor.permanentRanks||{atk:0,def:0,tec:0,res:0,spd:0})};actor.criticalRank=0;battle[side].activeIndex=targetIndex;
-    next=active(side);next.switchedIn=true;
+    next=active(side);next.switchedIn=true;pfHandleFighterEntry(side,next);
    });
    log(actor.name+"이(가) 물러나고 "+next.name+"이(가) 출전했다. 교체로 이번 턴 행동을 소비했다.");
    announce(next.name+" 출전!");renderBattle();return;
@@ -7590,7 +7721,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.44.11";
+const PF_BUILD_VERSION="v0.44.14";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -8031,7 +8162,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='FATE <span>GRAND</span><br><em>OPERATION</em>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.11';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.14';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
