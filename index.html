@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fate Grand Operation · v0.44.15</title>
+<title>Fate Grand Operation · v0.44.16</title>
 <meta name="apple-mobile-web-app-title" content="Fate Grand Operation">
 <link rel="apple-touch-icon" href="./icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -364,7 +364,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.44.15 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.44.16 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -496,7 +496,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.15 · RYOMA & SUMMON ART</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.16 · RYOMA & SUMMON ART</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -974,7 +974,7 @@ const CLASS_ELIGIBILITY={
  richard:["세이버","라이더","버서커","룰러"],
  morgan:["캐스터","버서커","룰러"],altria:["세이버"],
   siegfried:["세이버"],qinShiHuang:["룰러","캐스터"],francesca:["캐스터"],
-  cuChulainn:["랜서","세이버","라이더","캐스터","버서커"],sakamotoRyoma:["랜서","라이더"],
+  cuChulainn:["랜서","세이버","라이더","캐스터","버서커"],sakamotoRyoma:["랜서","라이더"],aokoAozaki:["캐스터"],
  malzeno:["랜서","세이버"],safi:["캐스터","버서커","포리너"],
  legiana:["랜서","얼터에고"],violetRathian:["랜서","어새신","프리텐더"]
 };
@@ -4447,10 +4447,10 @@ async function playOnlineFX(side,user,m,hit,onImpact){
  const showHostFXDiag=(message,isError=false)=>{
   const node=document.getElementById("pfBuildDiag");
   if(node){
-   node.textContent="BUILD v0.44.15 · HOST · "+message;
+   node.textContent="BUILD v0.44.16 · HOST · "+message;
    node.style.color=isError?"#ff8d9d":"#aee3f0";
   }
-  console.log("[PF v0.44.15]",message);
+  console.log("[PF v0.44.16]",message);
  };
  const isOnlineHost=!!window.onlineBattleActive&&window.onlineRole==="host";
  const hasPublisher=typeof window.onlinePublishAnimationStart==="function";
@@ -7836,12 +7836,29 @@ window.onlineWaitForOpponentAction=(turn)=>new Promise((resolve,reject)=>{
  const finish=(err,value)=>{if(done)return;done=true;if(stop)stop();if(err)reject(err);else resolve(value);};
  stop=onValue(actionRef,snap=>{if(snap.exists()){const value=snap.val()||{};if(value.uid!==onlineUser.uid)finish(null,value);}},err=>finish(err));
 });
+// 전체 전투 상태 전송은 직렬화하고, 직전 전송과 내용이 같으면 생략해
+// 불필요한 Firebase 쓰기와 서로 덮어쓰는 동시 전송을 줄인다.
+let onlineBattleStatePublishQueue=Promise.resolve();
+let onlineLastPublishedBattleStateJSON=null;
 window.onlinePublishBattleState=async()=>{
  if(currentRole!=="host"||!currentRoomCode||!onlineUser||typeof window.onlineGetBattleSnapshot!=="function")return;
+ const roomCode=currentRoomCode;
  const state=window.onlineGetBattleSnapshot();if(!state)return;
- try{onlineLastPublishedNormalizedState=onlineNormalizeHostState(state);}catch(err){console.warn("온라인 기준 상태 생성 실패",err);}
- onlineStateRevision=Math.max(Date.now(),onlineStateRevision+1);
- await set(ref(onlineDb,'roomIndex/'+currentRoomCode+'/battleState'),{revision:onlineStateRevision,state,updatedAt:Date.now()});
+ let normalized,signature;
+ try{
+  normalized=onlineNormalizeHostState(state);
+  if(!normalized)return;
+  signature=JSON.stringify(normalized);
+ }catch(err){console.warn("온라인 기준 상태 생성 실패",err);return;}
+ onlineBattleStatePublishQueue=onlineBattleStatePublishQueue.then(async()=>{
+  if(currentRole!=="host"||currentRoomCode!==roomCode)return;
+  if(signature===onlineLastPublishedBattleStateJSON)return;
+  const revision=onlineStateRevision=Math.max(Date.now(),onlineStateRevision+1);
+  await set(ref(onlineDb,'roomIndex/'+roomCode+'/battleState'),{revision,state,updatedAt:Date.now()});
+  onlineLastPublishedNormalizedState=normalized;
+  onlineLastPublishedBattleStateJSON=signature;
+ }).catch(err=>{console.warn("온라인 전투 상태 전송 실패",err);});
+ await onlineBattleStatePublishQueue;
 };
 let onlineMessageSequence=0;
 window.onlinePublishBattleMessage=async(message)=>{
@@ -7876,7 +7893,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.44.15";
+const PF_BUILD_VERSION="v0.44.16";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -8174,7 +8191,7 @@ el('onlineCreate').addEventListener('click',async()=>{
    created=result.committed;
   }
   if(!created)throw new Error('사용 가능한 방 코드를 만들지 못했어. 다시 시도해 줘.');
-  currentRoomCode=code;currentRole='host';window.onlineRole='host';window.onlineRoomCode=code;pfDiag('방장 모드 · 방 생성');onlineStateRevision=0;lastAppliedBattleRevision=0;onlineDraftStarted=false;onlineOpponentSent=false;onlineOpponentLineupSent=false;
+  currentRoomCode=code;currentRole='host';window.onlineRole='host';window.onlineRoomCode=code;pfDiag('방장 모드 · 방 생성');onlineStateRevision=0;lastAppliedBattleRevision=0;onlineLastPublishedNormalizedState=null;onlineLastPublishedBattleStateJSON=null;onlineDraftStarted=false;onlineOpponentSent=false;onlineOpponentLineupSent=false;
   el('onlineCodeDisplay').textContent=code;
   showWaiting();listenRoom(code);
   setStatus('방 생성 완료 · 친구에게 코드를 전달해 줘.');
@@ -8221,7 +8238,7 @@ el('onlineJoin').addEventListener('click',async()=>{
    if(afterRoom.guestUid)throw new Error('다른 참가자가 먼저 입장했어. 새 방을 만들어 줘.');
    throw new Error('방은 존재하지만 참가 트랜잭션이 확정되지 않았어. Firebase 보안 규칙 또는 네트워크 상태를 확인해야 해.');
   }
-  currentRoomCode=code;currentRole='guest';window.onlineRole='guest';window.onlineRoomCode=code;pfDiag('참가자 모드 · 방 입장');onlineStateRevision=0;lastAppliedBattleRevision=0;onlineDraftStarted=false;onlineOpponentSent=false;onlineOpponentLineupSent=false;
+  currentRoomCode=code;currentRole='guest';window.onlineRole='guest';window.onlineRoomCode=code;pfDiag('참가자 모드 · 방 입장');onlineStateRevision=0;lastAppliedBattleRevision=0;onlineLastPublishedNormalizedState=null;onlineLastPublishedBattleStateJSON=null;onlineDraftStarted=false;onlineOpponentSent=false;onlineOpponentLineupSent=false;
   el('onlineCodeDisplay').textContent=code;
   showWaiting();listenRoom(code);
   setStatus('방 참가 완료 · 호스트 연결을 확인하고 있어.');
@@ -8288,7 +8305,7 @@ el('onlineLeave').addEventListener('click',async()=>{
   }catch(err){setStatus('방 나가기 처리 실패: '+err.message,true);}
  }
  if(stopMessageListener){stopMessageListener();stopMessageListener=null;}
- currentRoomCode=null;currentRoomRef=null;currentRole=null;window.onlineRole=null;window.onlineRoomCode=null;onlineDraftStarted=false;onlineOpponentSent=false;onlineOpponentLineupSent=false;window.onlineBattleActive=false;window.onlineTeamSubmitted=false;window.onlineOpponentTeam=null;window.onlineLineupSubmitted=false;window.onlineOpponentLineup=null;
+ currentRoomCode=null;currentRoomRef=null;currentRole=null;onlineLastPublishedNormalizedState=null;onlineLastPublishedBattleStateJSON=null;window.onlineRole=null;window.onlineRoomCode=null;onlineDraftStarted=false;onlineOpponentSent=false;onlineOpponentLineupSent=false;window.onlineBattleActive=false;window.onlineTeamSubmitted=false;window.onlineOpponentTeam=null;window.onlineLineupSubmitted=false;window.onlineOpponentLineup=null;
  showHome();setStatus('대기실에서 나왔어.');
 });
 </script>
@@ -8317,7 +8334,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='FATE <span>GRAND</span><br><em>OPERATION</em>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.15';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.16';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
