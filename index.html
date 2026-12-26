@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fate Grand Operation · v0.44.17</title>
+<title>Fate Grand Operation · v0.44.18</title>
 <meta name="apple-mobile-web-app-title" content="Fate Grand Operation">
 <link rel="apple-touch-icon" href="./icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -177,6 +177,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 .move.selected{border:2px solid var(--c);padding:5px;background:linear-gradient(110deg,#36566e,#193449);box-shadow:0 0 13px color-mix(in srgb,var(--c),transparent 75%)}
 .move.selected:after{content:"✓";position:absolute;right:4px;top:3px;color:#b2f8ff}
 .move.ultimate{--c:#f2a3c5;background:linear-gradient(110deg,#573249,#291c30)}
+.ultimate-label{display:inline-block;margin-left:6px;padding:2px 5px;border:1px solid #f2a3c5;border-radius:5px;color:#ffd8e8;font-size:9px;font-style:normal;letter-spacing:.08em;vertical-align:middle;background:#8d4267}
 .move.empty{opacity:.4}
 .move:disabled{cursor:default}
 .move.locked{opacity:.42;filter:grayscale(.5)}
@@ -367,7 +368,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.44.17 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.44.18 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -499,7 +500,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.17 · RYOMA & SUMMON ART</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.18 · RYOMA & SUMMON ART</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -958,8 +959,7 @@ Object.values(DATA).forEach(character=>{
   character.moves[3].ultimate=true;
  }
 });
-/* 아오코의 네 번째 기술은 궁극기가 아닌 일반 변화 기술이다. */
-DATA.aokoAozaki.moves[3].ultimate=false;
+/* 아오코도 네 번째 전용기인 밀키웨이를 찾아서를 궁극기로 취급한다. */
 
 /* FATE CLASS SYSTEM — 사용자 지정 상성 */
 const CLASS_NAMES=["세이버","아처","랜서","라이더","캐스터","어새신","버서커","쉴더","룰러","어벤져","문캔서","얼터에고","프리텐더","포리너"];
@@ -2659,7 +2659,7 @@ function openProfile(id,runtimeFighter=null,viewOptions={}){
  $("profileMoves").classList.toggle("hidden",enemyBattleView);
  $("profileMoves").innerHTML=d.moves.map((m,i)=>`
   <div class="profileMove" style="--c:${d.color}">
-   <b>${i+1}. ${m.name}</b>
+   <b>${i+1}. ${m.name}${isUltimate(m)?" · 궁극기":""}</b>
    <small>
     ${typeName(m.type)} · 위력 ${
      (m.effect==="enkiduUltimate"?"전투 전체 양측 궁극기 누적 횟수 × 50":m.hits>1?m.power+" × "+m.hits:m.power||"—")
@@ -3779,7 +3779,7 @@ function renderMoves(){
    shownPP===null?"미정":shownPP+"/"+m.pp;
 
   b.innerHTML=`
-   <b>${m.name}${locked?" 🔒":""}</b>
+   <b>${m.name}${locked?" 🔒":""}${isUltimate(m)?' <em class="ultimate-label">궁극기</em>':""}</b>
    <span>${
     locked?
     (m.partyOnly?"3대3 전용":"방심 "+f.resource+"개 · 사용 불가"):
@@ -4479,10 +4479,10 @@ async function playOnlineFX(side,user,m,hit,onImpact){
  const showHostFXDiag=(message,isError=false)=>{
   const node=document.getElementById("pfBuildDiag");
   if(node){
-   node.textContent="BUILD v0.44.17 · HOST · "+message;
+   node.textContent="BUILD v0.44.18 · HOST · "+message;
    node.style.color=isError?"#ff8d9d":"#aee3f0";
   }
-  console.log("[PF v0.44.17]",message);
+  console.log("[PF v0.44.18]",message);
  };
  const isOnlineHost=!!window.onlineBattleActive&&window.onlineRole==="host";
  const hasPublisher=typeof window.onlinePublishAnimationStart==="function";
@@ -5980,16 +5980,37 @@ async function playTurn(index,moveOverride){
   if(battle.mode==="team"&&battle.turnInterruptedByFaint)break;
  }
 
- if(active("player").hp>0&&active("cpu").hp>0){
-  endTurnEffects();
-  if(battle.mode==="team")await v24ResolveFaints();
-  await pfResolveAokoPendingBlows();
-  await delay(450);
- }
+ if(battle.mode==="team"){
+  /* 3대3에서는 현재 출전자가 쓰러져도 예비 멤버가 남아 있으면 전투를 계속한다. */
+  await v24ResolveFaints();
+  let playerAlive=battle.player.team.some(f=>f&&f.hp>0);
+  let cpuAlive=battle.cpu.team.some(f=>f&&f.hp>0);
+  if(!playerAlive||!cpuAlive){
+   endBattle();
+   return;
+  }
 
- if(active("player").hp<=0||active("cpu").hp<=0){
-  endBattle();
-  return;
+  endTurnEffects();
+  await pfResolveAokoPendingBlows();
+  await v24ResolveFaints();
+  await delay(450);
+
+  playerAlive=battle.player.team.some(f=>f&&f.hp>0);
+  cpuAlive=battle.cpu.team.some(f=>f&&f.hp>0);
+  if(!playerAlive||!cpuAlive){
+   endBattle();
+   return;
+  }
+ }else{
+  if(active("player").hp>0&&active("cpu").hp>0){
+   endTurnEffects();
+   await pfResolveAokoPendingBlows();
+   await delay(450);
+  }
+  if(active("player").hp<=0||active("cpu").hp<=0){
+   endBattle();
+   return;
+  }
  }
 
  battle.turn++;
@@ -7935,7 +7956,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.44.17";
+const PF_BUILD_VERSION="v0.44.18";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -8376,7 +8397,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='FATE <span>GRAND</span><br><em>OPERATION</em>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.17';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.18';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
