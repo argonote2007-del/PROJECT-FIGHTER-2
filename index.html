@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fate Grand Operation · v0.44.18</title>
+<title>Fate Grand Operation · v0.44.19</title>
 <meta name="apple-mobile-web-app-title" content="Fate Grand Operation">
 <link rel="apple-touch-icon" href="./icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -368,7 +368,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.44.18 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.44.19 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -500,7 +500,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.18 · RYOMA & SUMMON ART</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.19 · RYOMA & SUMMON ART</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -3623,7 +3623,7 @@ function pfShowSingleTargetPicker(index,move){
  if(substitute){playTurn(index,{...move,targetEntityId:substitute.entityId});return;}
  const targets=pfTargetEntities(side);
  if(targets.length<=1){playTurn(index);return;}
- const html=`<h2>공격 대상 선택</h2><p>${move.name}으로 공격할 상대를 선택해.</p><div id="pfTargetChoices" style="display:grid;gap:8px"></div><button class="btn full" id="pfTargetCancel">취소</button>`;
+ const html=`<h2>공격 대상 선택</h2><p>${move.name}의 공격 대상을 선택해. 상대 캐릭터 또는 필드에 있는 소환수를 선택할 수 있어.</p><div id="pfTargetChoices" style="display:grid;gap:8px"></div><button class="btn full" id="pfTargetCancel">취소</button>`;
  openSystemModal(html);
  const root=$("pfTargetChoices");
  targets.forEach(({entityId,entity})=>{
@@ -4479,10 +4479,10 @@ async function playOnlineFX(side,user,m,hit,onImpact){
  const showHostFXDiag=(message,isError=false)=>{
   const node=document.getElementById("pfBuildDiag");
   if(node){
-   node.textContent="BUILD v0.44.18 · HOST · "+message;
+   node.textContent="BUILD v0.44.19 · HOST · "+message;
    node.style.color=isError?"#ff8d9d":"#aee3f0";
   }
-  console.log("[PF v0.44.18]",message);
+  console.log("[PF v0.44.19]",message);
  };
  const isOnlineHost=!!window.onlineBattleActive&&window.onlineRole==="host";
  const hasPublisher=typeof window.onlinePublishAnimationStart==="function";
@@ -5866,6 +5866,16 @@ async function playTurn(index,moveOverride){
  const playerMove=moveOverride||(
   index===-1?STRUGGLE:movesOf(p)[index]
  );
+ /* 단일 공격은 상대 소환수가 살아 있으면 캐릭터/소환수 중 대상을 먼저 고른다.
+    기술 버튼의 일반 선택 경로뿐 아니라 다른 호출 경로에서도 선택창이 빠지지 않도록
+    실제 턴 처리 직전에도 한 번 더 확인한다. 이미 targetEntityId가 지정된 경우에는 통과한다. */
+ if(playerMove&&playerMove.range==="single"&&!playerMove.targetEntityId){
+  const opposingSummons=pfLiveSummons("cpu");
+  if(opposingSummons.length){
+   pfShowSingleTargetPicker(index,playerMove);
+   return;
+  }
+ }
  const onlineMatch=!!(window.onlineBattleActive&&window.onlineRoomCode);
  if(onlineMatch&&window.onlineRole==="guest"){
   busy=true;battle.phase="resolve";selectedMove=null;renderBattle();
@@ -7956,7 +7966,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.44.18";
+const PF_BUILD_VERSION="v0.44.19";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -8397,7 +8407,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='FATE <span>GRAND</span><br><em>OPERATION</em>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.18';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.19';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
