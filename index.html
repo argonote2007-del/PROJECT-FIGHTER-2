@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fate Grand Operation · v0.44.16</title>
+<title>Fate Grand Operation · v0.44.17</title>
 <meta name="apple-mobile-web-app-title" content="Fate Grand Operation">
 <link rel="apple-touch-icon" href="./icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -291,6 +291,9 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  box-shadow:0 3px 10px #0009;
 }
 .playerArt .v24SwitchIcon:active{transform:scale(.92)}
+.playerArt .aokoTraitBtn{position:absolute;left:3px;bottom:53px;z-index:10;width:58px;min-height:42px;padding:5px 3px;white-space:pre-line;line-height:1.15;border:1px solid #8bdcff;border-radius:8px;background:linear-gradient(145deg,#16415eee,#0b1725ee);color:#d9f5ff;font-size:9px;font-weight:1000;box-shadow:0 3px 10px #0009;text-align:center}
+.playerArt .aokoTraitBtn:disabled{opacity:.42;filter:grayscale(.55)}
+
  .playerArt .v24SwitchIcon:disabled{opacity:.38;filter:grayscale(.7)}
 .playerArt.spiritDive{filter:drop-shadow(0 0 14px #75eaff) drop-shadow(0 0 24px #a7f5ff)}
 .playerArt.spiritDive:not(.hasTransformArt) img{filter:hue-rotate(12deg) saturate(1.45) brightness(1.12)}
@@ -364,7 +367,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
 
 <section id="selectScreen" class="screen">
  <div class="logo">PROJECT <span>FIGHTER</span></div>
- <div class="sub">TURN BATTLE / v0.44.16 · BUILD VERSION DISPLAY</div>
+ <div class="sub">TURN BATTLE / v0.44.17 · BUILD VERSION DISPLAY</div>
 
  <div class="panel">
   <div id="categorySelection">
@@ -496,7 +499,7 @@ p{font-size:11px;color:var(--muted);line-height:1.6}
  <div class="top">
   <b>PROJECT <span style="color:#f05a77">FIGHTER</span></b>
   <span id="turnLabel">TURN 01</span>
-  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.16 · RYOMA & SUMMON ART</span>
+  <span id="pfBuildDiag" title="실행 중인 코드와 온라인 연출 상태" style="font-size:8px;line-height:1.25;color:#aee3f0;text-align:center;max-width:34%;overflow-wrap:anywhere">BUILD v0.44.17 · RYOMA & SUMMON ART</span>
   <button class="btn" id="battleClassChartBtn" type="button" style="font-size:9px;padding:6px 7px;white-space:nowrap">상성표</button>
   <button class="btn" id="quitBtn">EXIT</button>
  </div>
@@ -941,7 +944,7 @@ const DATA={
   moves:[
    M("aokoManaAmplification","마력증폭",0,16,100,0,"status","자신의 스탯 중 원하는 하나의 랭크를 1랭크 올린다.",1,{effect:"aokoManaAmplification"}),
    M("aokoFifthMagicBlue","제5마법(청)-역행",0,8,100,1,"status","현재 자신의 스탯 및 HP를 2턴 전으로 되돌린다.",1,{effect:"aokoRewind"}),
-   M("aokoMagicBlow","매직 블로우",95,10,90,0,"special","전체 비접촉 공격. 사용한 턴이 아니라 1턴 후에 피해를 주며, 이때 위력은 130이 된다.",1,{range:"all",contact:false,effect:"aokoDelayedBlow"}),
+   M("aokoMagicBlow","매직 블로우",95,10,90,0,"special","전체 비접촉 공격. 즉시 공격(위력 95) 또는 다음 턴 양측 행동 종료 후 공격(위력 130) 중 선택한다.",1,{range:"all",contact:false,effect:"aokoDelayedBlow"}),
    M("aokoMilkyWay","밀키웨이를 찾아서",0,2,100,5,"status","이번 턴 자신을 지정한 변화 기술 및 모든 기술의 피해를 회피하고 회피한 기술을 상대에게 반사한다. 연속 사용 불가.",1,{effect:"aokoMilkyWay"})
   ]
  }
@@ -1749,6 +1752,7 @@ function makeFighter(id){
   aokoMilkywayUsedLastTurn:false,
   aokoHistory:[],
   aokoPendingBlow:null,
+  aokoTraitUsedTurn:-1,
 
   allocatedAtk:150,
   allocatedSpd:150
@@ -3341,6 +3345,44 @@ async function v44ToggleFrancescaForm(){
   window.onlinePublishFrancescaFormChange(selected,pp,f.formPP).catch(err=>console.error("프란체스카 폼 예약 동기화 실패",err));
  }
 }
+function pfRenderAokoTraitButton(f){
+ const art=$("playerArt");
+ if(!art)return;
+ let btn=art.querySelector(":scope > .aokoTraitBtn");
+ if(!f||f.id!=="aokoAozaki"){
+  if(btn)btn.remove();
+  return;
+ }
+ if(!btn){
+  btn=document.createElement("button");
+  btn.type="button";
+  btn.className="aokoTraitBtn";
+  btn.onclick=()=>{
+   if(!battle||busy||battle.phase!=="select")return;
+   const current=active("player");
+   if(!current||current.id!=="aokoAozaki"||Number(current.aokoTraitUsedTurn)===Number(battle.turn))return;
+   if(!movesOf(current).some(m=>m.id==="aokoManaAmplification"))return;
+   const labels={atk:"공격",def:"방어",tec:"특공",res:"특방",spd:"스피드"};
+   const choice=prompt("랭크를 2 올릴 스탯을 입력하세요: 공격 / 방어 / 특공 / 특방 / 스피드");
+   const key=Object.keys(labels).find(k=>labels[k]===choice)||({공격:"atk",방어:"def",특공:"tec",특방:"res",스피드:"spd"}[choice]);
+   if(!key)return;
+   changeRank(current,key,2,current);
+   current.aokoManaDebtQueue=Array.isArray(current.aokoManaDebtQueue)?current.aokoManaDebtQueue:[];
+   current.aokoManaDebtQueue.push(Number(battle.turn)+2);
+   current.aokoManaDebt=current.aokoManaDebtQueue.length;
+   current.aokoTraitUsedTurn=Number(battle.turn);
+   log("적방편이 발동! "+labels[key]+" 랭크 +2. 다음 2턴 안에 마력증폭을 사용해야 한다.");
+   renderBattle();
+  };
+  art.appendChild(btn);
+ }
+ const used=Number(f.aokoTraitUsedTurn)===Number(battle.turn);
+ const hasMana= movesOf(f).some(m=>m.id==="aokoManaAmplification");
+ btn.textContent="적방편이\n+2"+(f.aokoManaDebtQueue&&f.aokoManaDebtQueue.length?"\n의무 "+f.aokoManaDebtQueue.length:" ");
+ btn.disabled=busy||battle.phase!=="select"||used||!hasMana;
+ btn.title=used?"이번 턴에는 이미 발동했습니다.":"스탯 하나의 랭크를 2 올립니다.";
+}
+
 function renderBattle(){
  if(!battle)return;
 
@@ -3367,7 +3409,7 @@ function renderBattle(){
   if(box.dataset.id!==f.id||box.dataset.artState!==artStateKey||box.dataset.artVersion!==currentArtVersion){
    const portraitArg=artState.mode==="form"?currentForm:artState.mode==="transform";
    // 일러스트만 교체하고 전투 조작 버튼은 DOM에서 유지해 깜빡이거나 사라지지 않게 한다.
-   const persistentControls=Array.from(box.querySelectorAll(":scope > .v24SwitchIcon"));
+   const persistentControls=Array.from(box.querySelectorAll(":scope > .v24SwitchIcon, :scope > .aokoTraitBtn"));
    box.innerHTML=portrait(f.id,portraitArg);
    persistentControls.forEach(control=>box.appendChild(control));
    box.dataset.id=f.id;
@@ -3383,6 +3425,7 @@ function renderBattle(){
   const hasTransformArt=artState.mode==="form"?!!(transformFormArt[f.id+":"+currentForm]||transformArt[f.id]):artState.mode==="transform"?!!transformArt[f.id]:false;
   box.classList.toggle("hasTransformArt",hasTransformArt);
  }
+ pfRenderAokoTraitButton(p);
 
  pfRenderSummonArt("player");
  pfRenderSummonArt("cpu");
@@ -3602,6 +3645,16 @@ function selectSkill(i){
  if(selectedMove===i){
   const move=i===-1?STRUGGLE:movesOf(f)[i];
 
+  if(f.id==="aokoAozaki"&&move.effect==="aokoDelayedBlow"){
+   const choice=prompt("매직 블로우 발동 방식을 선택하세요.\n1: 지금 즉시 공격 (위력 95)\n2: 다음 턴 양측 행동 종료 후 공격 (위력 130)","1");
+   if(choice==="1"){
+    playTurn(i,{...move,effect:null,power:95});
+   }else if(choice==="2"){
+    playTurn(i,{...move,effect:"aokoDelayedBlow",power:95});
+   }
+   return;
+  }
+
   if(move.effect==="copy"){
    showCopyPicker();
    return;
@@ -3696,27 +3749,6 @@ function renderMoves(){
  const list=noPP(f)?[STRUGGLE]:movesOf(f);
 
  $("moves").innerHTML="";
- if(f.id==="aokoAozaki"){
-  const traitBtn=document.createElement("button");
-  traitBtn.className="move";
-  traitBtn.type="button";
-  traitBtn.textContent="적방편이 · 스탯 랭크 +2"+(f.aokoManaDebtQueue&&f.aokoManaDebtQueue.length>0?" · 마력증폭 의무 "+f.aokoManaDebtQueue.length+"회":"");
-  traitBtn.disabled=!movesOf(f).some(m=>m.id==="aokoManaAmplification");
-  traitBtn.onclick=()=>{
-   const keys=["atk","def","tec","res","spd"];
-   const labels={atk:"공격",def:"방어",tec:"특공",res:"특방",spd:"스피드"};
-   const choice=prompt("랭크를 2 올릴 스탯을 입력하세요: 공격 / 방어 / 특공 / 특방 / 스피드");
-   const key=Object.keys(labels).find(k=>labels[k]===choice)||({공격:"atk",방어:"def",특공:"tec",특방:"res",스피드:"spd"}[choice]);
-   if(!key)return;
-   changeRank(f,key,2,f);
-   f.aokoManaDebtQueue=Array.isArray(f.aokoManaDebtQueue)?f.aokoManaDebtQueue:[];
-   f.aokoManaDebtQueue.push(Number(battle.turn)+2);
-   f.aokoManaDebt=f.aokoManaDebtQueue.length;
-   log("적방편이 발동! "+labels[key]+" 랭크 +2. 다음 2턴 안에 마력증폭을 사용해야 한다.");
-   renderBattle();
-  };
-  $("moves").appendChild(traitBtn);
- }
 
  list.forEach((m,i)=>{
   const index=m.id==="struggle"?-1:i;
@@ -4447,10 +4479,10 @@ async function playOnlineFX(side,user,m,hit,onImpact){
  const showHostFXDiag=(message,isError=false)=>{
   const node=document.getElementById("pfBuildDiag");
   if(node){
-   node.textContent="BUILD v0.44.16 · HOST · "+message;
+   node.textContent="BUILD v0.44.17 · HOST · "+message;
    node.style.color=isError?"#ff8d9d":"#aee3f0";
   }
-  console.log("[PF v0.44.16]",message);
+  console.log("[PF v0.44.17]",message);
  };
  const isOnlineHost=!!window.onlineBattleActive&&window.onlineRole==="host";
  const hasPublisher=typeof window.onlinePublishAnimationStart==="function";
@@ -5691,23 +5723,6 @@ async function beginTurn(){
  }
  const p=active("player");
  const e=active("cpu");
- for(const side of ["player","cpu"]){
-  const f=active(side);
-  if(f&&f.id==="aokoAozaki"&&f.aokoPendingBlow&&f.aokoPendingBlow.dueTurn<=battle.turn){
-   const enemySide=side==="player"?"cpu":"player";
-   const targets=pfTargetEntities(enemySide).filter(x=>x.entity&&x.entity.hp>0);
-   const move={id:"aokoMagicBlowDelayed",name:"매직 블로우",type:"special",power:130,accuracy:90,priority:0,range:"all",contact:false};
-   log("매직 블로우 발동! 위력 130!");
-   for(const entry of targets){
-    const target=entry.entity;if(Math.random()*100>=getAccuracy(move)){log(target.name+"에게 매직 블로우가 빗나갔다!");continue;}
-    const amount=damageOf(f,target,move,"special");
-    const actual=applyDamage(target,amount,f,{movePower:130});
-    if(actual>0)damageFloat(enemySide,actual,DATA[f.id].color);
-    log(target.name+"에게 매직 블로우 "+actual+" 피해!");
-   }
-   f.aokoPendingBlow=null;
-  }
- }
  for(const f of [p,e])if(f&&f.id==="aokoAozaki"){
   f.aokoHistory=f.aokoHistory||[];
   f.aokoHistory.push({hp:f.hp,stats:{...f.stats},ranks:{...f.ranks}});
@@ -5968,6 +5983,7 @@ async function playTurn(index,moveOverride){
  if(active("player").hp>0&&active("cpu").hp>0){
   endTurnEffects();
   if(battle.mode==="team")await v24ResolveFaints();
+  await pfResolveAokoPendingBlows();
   await delay(450);
  }
 
@@ -5981,6 +5997,32 @@ async function playTurn(index,moveOverride){
 
  log("──── TURN "+battle.turn+" ────");
  beginTurn();
+}
+
+async function pfResolveAokoPendingBlows(){
+ if(!battle)return;
+ for(const side of ["player","cpu"]){
+  const team=battle[side]&&battle[side].team||[];
+  const f=team.find(x=>x&&x.id==="aokoAozaki"&&x.aokoPendingBlow&&Number(x.aokoPendingBlow.dueTurn)<=Number(battle.turn));
+  if(!f)continue;
+  const enemySide=side==="player"?"cpu":"player";
+  const targets=pfTargetEntities(enemySide).filter(x=>x.entity&&x.entity.hp>0);
+  const move={id:"aokoMagicBlowDelayed",name:"매직 블로우",type:"special",power:130,accuracy:90,priority:0,range:"all",contact:false};
+  log("매직 블로우 발동! 양측의 행동 종료 후 위력 130!");
+  announce("매직 블로우 발동!");
+  await captionDelay(650);
+  for(const entry of targets){
+   const target=entry.entity;
+   if(Math.random()*100>=getAccuracy(move)){log(target.name+"에게 매직 블로우가 빗나갔다!");continue;}
+   const amount=damageOf(f,target,move,"special");
+   const actual=applyDamage(target,amount,f,{movePower:130});
+   if(actual>0)damageFloat(enemySide,actual,DATA[f.id].color);
+   log(target.name+"에게 매직 블로우 "+actual+" 피해!");
+  }
+  f.aokoPendingBlow=null;
+  renderBattle();
+  await captionDelay(350);
+ }
 }
 
 /* =========================================================
@@ -7893,7 +7935,7 @@ window.onlinePublishTransformationEvent=async(payload)=>{
  pfDiag("양측 변신 시작 이벤트 전송");
 };
 
-const PF_BUILD_VERSION="v0.44.16";
+const PF_BUILD_VERSION="v0.44.17";
 let pfDiagLast="초기화";
 function pfDiag(message,isError=false){
  pfDiagLast=String(message||"");
@@ -8334,7 +8376,7 @@ el('onlineLeave').addEventListener('click',async()=>{
  const makeView=(id)=>{const d=document.createElement('div');d.id=id;d.className='hidden';root.appendChild(d);return d;};
  const home=makeView('pfMainMenuView'), battle=makeView('pfBattleModeView'), chars=makeView('pfCharacterMenuView'), parties=makeView('pfPartyMenuView'), admin=makeView('pfAdminMenuView');
  const logo=document.createElement('div');logo.className='logo';logo.innerHTML='FATE <span>GRAND</span><br><em>OPERATION</em>';
- const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.16';
+ const sub=document.createElement('div');sub.className='sub';sub.textContent='SERVANT TACTICAL BATTLE  ·  v0.44.17';
  home.append(logo,sub);
  const grid=document.createElement('div');grid.className='pfMenuGrid';
  const card=(icon,title,desc,fn)=>{const b=document.createElement('button');b.type='button';b.className='pfMenuCard';b.innerHTML=`<span class="pfMenuIcon">${icon}</span><span>${title}</span><small>${desc}</small>`;b.addEventListener('click',fn);grid.appendChild(b);};
