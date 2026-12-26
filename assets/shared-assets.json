@@ -1,5 +1,5 @@
 {
-  "version": 1798203713579,
+  "version": 1798293235226,
   "art": {
     "gilgamesh": {
       "path": "assets/shared/art/gilgamesh.png",
@@ -113,6 +113,10 @@
       "path": "assets/shared/art/qinShiHuang.png",
       "name": "시황제 · 일반 일러스트"
     },
+    "aokoAozaki": {
+      "path": "assets/shared/art/aokoAozaki.png",
+      "name": "아오자키 아오코 · 일반 일러스트"
+    },
     "summon__oryo": {
       "path": "assets/shared/art/summon__oryo.png",
       "name": "오료 · 소환수 일러스트"
@@ -182,6 +186,14 @@
     "qinShiHuang__qinDomination": {
       "path": "assets/shared/vfx/qinShiHuang__qinDomination.jpg",
       "name": "시황제 · 더 도미네이션 비기닝"
+    },
+    "aokoAozaki__aokoMagicBlow": {
+      "path": "assets/shared/vfx/aokoAozaki__aokoMagicBlow.jpg",
+      "name": "아오자키 아오코 · 매직 블로우"
+    },
+    "aokoAozaki__aokoMilkyWay": {
+      "path": "assets/shared/vfx/aokoAozaki__aokoMilkyWay.jpg",
+      "name": "아오자키 아오코 · 밀키웨이를 찾아서"
     }
   },
   "items": {
